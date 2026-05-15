@@ -1,0 +1,143 @@
+attrs:
+  inputs:
+    inflow:
+      doc: 上游入流
+      unit: '-'
+      value:
+        _class: WaterParcel
+    pet:
+      doc: 潜在蒸散发速率（由外部气象模块提供）
+      unit: m/s
+      value: 0.0
+  outputs:
+    evap_loss:
+      doc: 本时段蒸发损失
+      unit: '-'
+      value:
+        _class: WaterParcel
+    outflow:
+      doc: 下游出流
+      unit: '-'
+      value:
+        _class: WaterParcel
+    seepage_loss:
+      doc: 本时段渗漏损失
+      unit: '-'
+      value:
+        _class: WaterParcel
+  parameters:
+    K:
+      doc: 蓄水常数（None时由曼宁公式自动估算）
+      unit: s
+      value: null
+    area:
+      doc: 断面面积
+      unit: '-'
+      value: 0
+    bed_conductivity:
+      doc: 河床水力传导度（0表示无渗漏）
+      unit: m/s
+      value: 0.0
+    bottom_width:
+      doc: 河底宽度
+      unit: m
+      value: 5.0
+    channel_depth:
+      doc: 河道深度（用于限制水深）
+      unit: m
+      value: 3.0
+    channel_velocity:
+      doc: 河道断面平均流速
+      unit: m/s
+      value: 0.0
+    depth:
+      doc: 深度
+      unit: m
+      value: 0
+    hydraulic_radius:
+      doc: 水力半径
+      unit: '-'
+      value: 0
+    length:
+      doc: 河段长度
+      unit: m
+      value: 1000.0
+    mannning_n:
+      doc: 曼宁糙率系数
+      unit: '-'
+      value: 0.03
+    prev_inflow_vol:
+      doc: 上一时段入流体积
+      unit: m³
+      value: 0.0
+    prev_outflow_vol:
+      doc: 上一时段出流体积
+      unit: m³
+      value: 0.0
+    side_slope:
+      doc: 边坡系数（水平/垂直，0为矩形）
+      unit: '-'
+      value: 1.0
+    slope:
+      doc: 河底比降
+      unit: '-'
+      value: 0.001
+    top_width:
+      doc: 河顶宽度
+      unit: m
+      value: 0
+    wetted_perimeter:
+      doc: 湿周长度
+      unit: m
+      value: 0
+    x:
+      doc: 流量比重因子（0~0.5）
+      unit: '-'
+      value: 0.2
+  states:
+    storage:
+      doc: 河段蓄水量
+      unit: '-'
+      value:
+        _class: WaterParcel
+base_class: ContainerState
+behaviours:
+  auxiliary_behaviours:
+  - __callable__: true
+    module: lib.nodes.rivermuskingum.state_template
+    qualname: _muskingum_coefficients
+  - __callable__: true
+    module: lib.nodes.rivermuskingum.state_template
+    qualname: _estimate_K
+  - __callable__: true
+    module: lib.nodes.rivermuskingum.state_template
+    qualname: _calc_geometry
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.rivermuskingum.state_template
+    qualname: validate_waterparcel
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.rivermuskingum.state_template
+    qualname: river_muskingum_routing
+class_name: RiverMuskingum
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

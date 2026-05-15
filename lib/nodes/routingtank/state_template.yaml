@@ -1,0 +1,64 @@
+attrs:
+  inputs:
+    inflow:
+      doc: 实际入流
+      unit: '-'
+      value:
+        _class: WaterParcel
+  outputs:
+    outflow:
+      doc: 实际出流
+      unit: '-'
+      value:
+        _class: WaterParcel
+  parameters:
+    capacity:
+      doc: 容积
+      unit: m3
+      value: 1000000000.0
+    residence_time:
+      doc: 滞留时间
+      unit: day
+      value: 1
+    water_quality_indicators_info:
+      doc: 水质综合信息
+      unit: '-'
+      value: {}
+  states:
+    storage:
+      doc: 存储
+      unit: '-'
+      value:
+        _class: WaterParcel
+base_class: ContainerState
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.routingtank.state_template
+    qualname: validate_waterparcel
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.routingtank.state_template
+    qualname: mass_balance
+class_name: RoutingTank
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

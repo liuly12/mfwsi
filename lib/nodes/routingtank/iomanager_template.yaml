@@ -1,0 +1,85 @@
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities
+handler_templates:
+  input_reception:
+    inflow:
+      '*||*':
+        __class__: HandlerTemplate
+        __module__: core.templates.iotemplate
+        accepted_info_type: WaterParcel
+        auxiliary_attrs:
+        - storage
+        - capacity
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            WaterParcel:
+              init_params: {}
+              module_class: WaterParcel
+              module_path: lib.nodes.waterparcel
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        from_node_type: '*'
+        handler:
+          __callable__: true
+          module: lib.nodes.routingtank.iomanager_template
+          qualname: general_handler
+        handler_name: '*'
+        handler_type: input_reception
+        self_attr: inflow
+  output_residue: {}
+request_templates:
+  input_enquire: {}
+  output_order:
+    outflow:
+      ResidualLSTM||lstm_correct_flow:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        auxiliary_attrs: []
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        distribute_mode: sequential
+        request_name: lstm_correct_flow
+        request_type: output_order
+        self_attr: outflow
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - flow_sim
+          - '*'
+        to_node_type: ResidualLSTM

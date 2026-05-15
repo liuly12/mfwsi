@@ -1,0 +1,51 @@
+attrs:
+  inputs: {}
+  outputs: {}
+  parameters:
+    constant_data:
+      doc: 不变数据
+      unit: '-'
+      value: {}
+    timeseries_data:
+      doc: 时变数据
+      unit: '-'
+      value: {}
+  states: {}
+base_class: State
+behaviours:
+  auxiliary_behaviours:
+  - __callable__: true
+    module: lib.nodes.datastorage.state_template
+    qualname: to_datetime
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.datastorage.state_template
+    qualname: initialise_data_attrs
+  - __callable__: true
+    module: lib.nodes.datastorage.state_template
+    qualname: transform_fmt
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.datastorage.state_template
+    qualname: update_data
+class_name: DataStorage
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    State:
+      init_params: {}
+      module_class: State
+      module_path: core.state
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    datetime:
+      init_params: {}
+      module_class: datetime
+      module_path: datetime
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

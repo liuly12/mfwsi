@@ -1,0 +1,63 @@
+attrs:
+  inputs: {}
+  outputs: {}
+  parameters:
+    water_quality_indicators_info:
+      doc: 水质综合信息
+      unit: '-'
+      value: {}
+  states:
+    volume:
+      doc: 水体积
+      unit: m3
+      value: 0
+base_class: ContainerState
+behaviours:
+  auxiliary_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: remove
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: copy
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: remove_proportion
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: generate_blank_waterparcel
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: empty
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: mix
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: _initialise_water_quality_indicators
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: update_additive_concentrations
+class_name: WaterParcel
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterQualityIndicators:
+      init_params: {}
+      module_class: ''
+      module_path: lib.states.waterqualityindicators
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities
