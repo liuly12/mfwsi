@@ -1,0 +1,83 @@
+attrs:
+  inputs:
+    sanitary_inflow:
+      doc: 生活污水基流输入（合流制时使用，分流制时为0）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    stormwater_inflow:
+      doc: 接收的地表径流（来自 ImperviousLand/PerviousLand）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+  outputs:
+    cso_overflow:
+      doc: 合流制溢流/雨水溢流（超载时直接排河）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    leakage_to_groundwater:
+      doc: 管网渗漏损失（可汇入地下水模块）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    outflow:
+      doc: 排向污水处理厂/下游河道的水量
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+  parameters:
+    leakage_fraction:
+      doc: 管网渗漏占当前蓄水量的比例（0=完全密封，0.05~0.15=老旧管网）
+      unit: (0~1)
+      value: 0.0
+    max_outflow_rate:
+      doc: 下游最大排放/处理能力（污水处理厂处理上限 或 排河口过流能力）
+      unit: m³/day
+      value: 43200
+    total_storage_capacity:
+      doc: 管网系统总调蓄容积（管段容积+检查井容积+调节池）
+      unit: m³
+      value: 1000.0
+  states:
+    storage:
+      doc: 管网系统当前蓄水量（管段+检查井调蓄总和）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+base_class: ContainerState
+behaviour_running_order: []
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours: []
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.sewersystem.state_template
+    qualname: sewer_water_balance
+class_name: SewerSystem
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

@@ -1,0 +1,137 @@
+attrs:
+  inputs:
+    inflow:
+      doc: '各节点外部入流，格式 {node_id: value}'
+      unit: m³/s
+      value: {}
+    rainfall:
+      doc: '各雨量计降雨强度，格式 {gage_id: value}'
+      unit: mm/h
+      value: {}
+  outputs:
+    flooding_volume:
+      doc: 本步长溢流总量
+      unit: m³
+      value: 0.0
+    system_inflow_volume:
+      doc: 本步进入系统的总水量（入流 + 产流）
+      unit: m³
+      value: 0.0
+    total_outflow_volume:
+      doc: 出水口累计出流量（自上次读取以来）
+      unit: m³
+      value: 0.0
+  parameters:
+    _sim_start_t:
+      doc: 开始时间
+      unit: '-'
+      value: 0
+    inp_file_path:
+      doc: SWMM 模型 .inp 文件路径
+      unit: '-'
+      value: ''
+    routing_step:
+      doc: 路由步长（秒）[报告步长自动为delta_t]
+      unit: s
+      value: 0.0
+  states:
+    _last_report_time:
+      doc: 上次结果报告时间（由于routing_step = report_step，这里也可以表征上个设计时间步长（非实际自适应步长））
+      unit: '-'
+      value: false
+    _outfall_ids:
+      doc: 出水口 ID 列表
+      unit: '-'
+      value: null
+    _prev_outfall_cumulative:
+      doc: 上一时刻出水口累计流量
+      unit: m³
+      value: 0.0
+    _swmm_accum_steps:
+      doc: 从开始时间的路由步数
+      unit: '-'
+      value: 0
+    _swmm_initialized:
+      doc: SWMM 引擎是否已惰性构建
+      unit: '-'
+      value: false
+    _swmm_sim:
+      doc: pyswmm Simulation 对象
+      unit: '-'
+      value: null
+    _valid_gage_ids:
+      doc: INP 中所有雨量计 ID 集合
+      unit: '-'
+      value: !!set {}
+    _valid_node_ids:
+      doc: INP 中所有节点 ID 集合
+      unit: '-'
+      value: !!set {}
+    _valid_subcatch_ids:
+      doc: INP 中所有子汇水区 ID 集合
+      unit: '-'
+      value: !!set {}
+base_class: State
+behaviour_running_order: []
+behaviours:
+  auxiliary_behaviours:
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: patch_inp_file
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _prepare_patched_inp
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _build_swmm_model
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _compute_outfall
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _inject_rainfall
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _inject_inflow
+  initialise_behaviours: []
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: swmm_step
+class_name: PySWMM_Module
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    State:
+      init_params: {}
+      module_class: State
+      module_path: core.state
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    datetime:
+      init_params: {}
+      module_class: ''
+      module_path: datetime
+    np:
+      init_params: {}
+      module_class: ''
+      module_path: numpy
+    os:
+      init_params: {}
+      module_class: ''
+      module_path: os
+    pyswmm:
+      init_params: {}
+      module_class: ''
+      module_path: pyswmm
+    re:
+      init_params: {}
+      module_class: ''
+      module_path: re
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

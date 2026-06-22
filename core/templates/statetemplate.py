@@ -5,7 +5,7 @@ Created on Sun Jan  4 10:03:19 2026
 @author: leyan
 """
 
-from typing import List, Any, Callable
+from typing import List, Any, Callable, Dict
 import inspect
 from core.templates.templatebase import TemplateBase
 
@@ -26,7 +26,8 @@ class StateTemplate(TemplateBase):
                 'run_behaviours': [],  # 每个Callable只接受self作为唯一的输入参数
                 'auxiliary_behaviours': []  # 每个Callable可接收外源性输入参数
             }
-        
+        self.behaviour_running_order = []
+        self._type_defaults = {}       # ★ 新增
         if base_class == 'State':
             self.dep_manager.register('State', 'core.state', 'State')
     
@@ -59,7 +60,11 @@ class StateTemplate(TemplateBase):
         # 如果没有该属性类型则报错
         else:
             raise ValueError(f"StateTemplate移除属性失败：无效的属性类型: {attr_type}")
-
+    
+    def set_type_default(self, class_name: str, default_config: Dict) -> None:
+        """为容器内某类子状态设置默认配置。"""
+        self._type_defaults[class_name] = default_config
+    
     # --------------------------------- 行为相关方法
     def add_behaviours(self, behaviour_type: str, behaviours: List[Callable]) -> None:
         """添加行为"""
@@ -87,7 +92,7 @@ class StateTemplate(TemplateBase):
         # 添加至相应位置
         self.behaviours[behaviour_type].extend(behaviours)
         # 去除重复
-        self.behaviours[behaviour_type] = list(set(self.behaviours[behaviour_type]))
+        self.behaviours[behaviour_type] = list(dict.fromkeys(self.behaviours[behaviour_type])) # 不用set因为会打乱顺序
     
     def remove_behaviours(self, behaviour_type: str, behaviour_names: List[str]) -> None:
         """删除行为"""
@@ -105,3 +110,38 @@ class StateTemplate(TemplateBase):
         # 删除匹配的行为
         for behaviour in behaviours_to_remove:
             self.behaviours[behaviour_type].remove(behaviour)
+
+    def set_behaviour_running_order(self, behaviour_running_order: List):
+        """添加行为运行顺序，检查所有项是否合法。"""
+        # —— 1. 收集所有合法的 attr 名称（扁平化）——
+        all_attrs = set()
+        for attr_list in self.attrs.values():
+            all_attrs.update(attr_list)
+    
+        # —— 2. 收集所有已注册的 behaviour 方法 ——
+        run_behaviours = [func.__name__ for func in self.behaviours['run_behaviours']]
+    
+        # —— 3. 逐项校验 ——
+        for behaviour in behaviour_running_order:          # ← 修 bug：用单数变量
+            if ':' in behaviour:
+                # 格式
+                parts = behaviour.split(':')
+                if len(parts) != 2 or parts[0] != 'state':
+                    raise ValueError(
+                        f'加载失败："{behaviour}" 格式错误，应为 "state:state_name"'
+                    )
+                
+                state_name = parts[1]
+                if state_name not in all_attrs:
+                    raise ValueError(
+                        f'加载失败："{behaviour}" 引用的属性 "{state_name}"不存在'
+                    )
+            else:
+                # 纯行为名称，比如 "publish" / "acquire" / 某个自定义 run 方法
+                if behaviour not in run_behaviours:
+                    raise ValueError(
+                        f'加载失败：行为 "{behaviour}" 未在 self._behaviours["run_behaviours"] 中注册'
+                    )
+    
+        # —— 4. 全部校验通过后再赋值 ——
+        self.behaviour_running_order = behaviour_running_order

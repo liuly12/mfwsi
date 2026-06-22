@@ -1,0 +1,197 @@
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities
+handler_templates:
+  input_reception: {}
+  output_residue: {}
+request_templates:
+  input_enquire:
+    rainfall:
+      DataStorage||enquire_rainfall:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_input_enquire_allocator
+        auxiliary_attrs: []
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_input_enquire_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: enquire_rainfall
+        request_type: input_enquire
+        self_attr: rainfall
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - rainfall
+        to_node_type: DataStorage
+    reference_et:
+      DataStorage||enquire_reference_et:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_input_enquire_allocator
+        auxiliary_attrs: []
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_input_enquire_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: enquire_reference_et
+        request_type: input_enquire
+        self_attr: reference_et
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - reference_et
+        to_node_type: DataStorage
+  output_order:
+    percolation:
+      GW_MF6||send_percolation:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: lib.nodes.ruralhydro.iomanager_template
+          qualname: assign_percolation_with_name
+        auxiliary_attrs:
+        - _name
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: send_percolation
+        request_type: output_order
+        self_attr: percolation
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - rch_data
+          - handle_ruralhydro_percolation
+        to_node_type: GW_MF6
+    subsurface_runoff:
+      RiverMuskingum||send_subsurface_runoffs:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        auxiliary_attrs: []
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: send_subsurface_runoffs
+        request_type: output_order
+        self_attr: subsurface_runoff
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - inflow
+          - '*'
+        to_node_type: RiverMuskingum
+    surface_runoff:
+      RiverMuskingum||send_surface_runoffs:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        auxiliary_attrs: []
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: send_surface_runoffs
+        request_type: output_order
+        self_attr: surface_runoff
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - inflow
+          - '*'
+        to_node_type: RiverMuskingum

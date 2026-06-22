@@ -103,6 +103,11 @@ class TemplateBase:
                 if k in ('__class__', '__module__'):
                     continue
                 setattr(instance, k, self._deserialize_value(v))
+            
+            # 【关键】手动触发 __post_init__，执行依赖注入
+            if hasattr(instance, '__post_init__'):
+                instance.__post_init__()        # ← 这里会创建 dep_manager → inject_to
+
             return instance
     
         # 3. 还原普通字典（原有逻辑）

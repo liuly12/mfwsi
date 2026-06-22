@@ -153,7 +153,7 @@ class NodeBuilder:
                 self.iomanager.IO_reset()
 
                 # 更新时间 - 在各自state里
-                self.state.t += timedelta(self.state.delta_t)
+                self.state.t += timedelta(seconds = self.state.delta_t)
             
             # ------------------------------ 信息传递
             def add_arcs(self, arcs: List[Arc]):

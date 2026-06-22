@@ -10,11 +10,12 @@ class DataStorage(State):
         super().__init__(**kwargs)
 
         # 初始化属性分类容器
-        # 合并父类属性与新配置属性
-        self._attr_types["parameters"].extend([attr for attr in ['timeseries_data', 'constant_data'] if attr not in self._attr_types["parameters"]])
+        self._attr_types.setdefault("parameters", []).extend([attr for attr in ['timeseries_data', 'constant_data'] if attr not in self._attr_types["parameters"]])
+
         # NEW PARAMETERS ATTRIBUTES
-        self.timeseries_data = kwargs.get("timeseries_data", {})  # - - 时变数据
-        self.constant_data = kwargs.get("constant_data", {})  # - - 不变数据
+        self.timeseries_data = kwargs.get("timeseries_data", {})
+
+        self.constant_data = kwargs.get("constant_data", {})
 
         # 初始化方法分类容器
         # 合并父类方法与新配置方法列表

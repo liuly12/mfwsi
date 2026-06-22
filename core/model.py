@@ -2,6 +2,8 @@ from typing import Dict, List, Any, Optional
 from collections import defaultdict
 from datetime import datetime, timedelta
 import pandas as pd
+import numpy as np
+import json
 from core.visualise import TopologyVisualiser, RunningOrderVisualiser
 from tqdm import tqdm
 
@@ -118,7 +120,7 @@ class Model:
         self.t_start = start_time
         self.t_end = end_time
 
-    def set_nodes_running_order(self, nodes_running_order: List[str]):
+    def set_nodes_running_order(self, nodes_running_order: List[str], draw_gantt_chart = True):
         """设置nodes运行顺序"""
         # 设置nodes运行顺序
         self.nodes_running_order = nodes_running_order
@@ -136,8 +138,9 @@ class Model:
         self._validate_run_counts()
         
         # 如果合理，绘制Gantt-chart
-        timesteps = {node: self.nodes[node].state.delta_t for node in set(nodes_running_order)}
-        RunningOrderVisualiser.draw_gantt_chart(self.nodes_running_order, timesteps)
+        if draw_gantt_chart:
+            timesteps = {node: self.nodes[node].state.delta_t for node in set(nodes_running_order)}
+            RunningOrderVisualiser.draw_gantt_chart(self.nodes_running_order, timesteps)
 
     def run(self):
         """根据运行顺序运行"""
@@ -186,34 +189,78 @@ class Model:
 
         # 最终运行完后，收集每个node._results，整合并输出
         self.save_final_results()
-
+    
     def save_final_results(self):
-        """保存最终结果到 Parquet 文件（原生保留 datetime 类型，读取即可绘图）"""
-        # 收集所有节点的结果，转为长格式 DataFrame
-        records = []
+        """标量 → Parquet，数组/字典 → JSON，两个文件走天下"""
+        
+        parquet_records = []
+        json_payload = {}  # {node: {variable: {time_iso: value}}}
+        
         for node_name, node in self.nodes.items():
             for var_path, time_dict in node._results.items():
-                # 将元组路径转为点分隔字符串，如 ('var', 'subvar') -> 'var.subvar'
                 var_str = '.'.join(var_path) if isinstance(var_path, tuple) else str(var_path)
-                for dt, val in time_dict.items():
-                    records.append({
-                        'node': node_name,
-                        'variable': var_str,
-                        'time': dt,          # datetime 对象原样保留
-                        'value': val
-                    })
-    
-        df = pd.DataFrame(records)
-    
-        # 保存为 Parquet（自动保留 datetime 类型，压缩率高）
-        filename = f"simulation_results_{self.name}.parquet"
-        df.to_parquet(filename, index=False)
-    
-        # 清空内存
+                
+                # 取一个样本判断类型
+                sample = next(iter(time_dict.values()))
+                
+                if isinstance(sample, (np.ndarray, dict, list)):
+                    # 复杂类型 → JSON
+                    slot = json_payload.setdefault(node_name, {}).setdefault(var_str, {})
+                    for dt, val in time_dict.items():
+                        key = dt.isoformat()
+                        if isinstance(val, np.ndarray):
+                            slot[key] = val.tolist()
+                        else:
+                            slot[key] = val
+                else:
+                    # 标量/字符串 → Parquet
+                    for dt, val in time_dict.items():
+                        parquet_records.append({
+                            'node': node_name,
+                            'variable': var_str,
+                            'time': dt,
+                            'value': val,
+                        })
+        
+        # 写 Parquet
+        parquet_file = f"simulation_results_{self.name}.parquet"
+        if parquet_records:
+            pd.DataFrame(parquet_records).to_parquet(parquet_file, index=False)
+        
+        # 写 JSON
+        json_file = f"simulation_results_{self.name}.json"
+        if json_payload:
+            with open(json_file, 'w', encoding='utf-8') as f:
+                json.dump(json_payload, f, ensure_ascii=False, indent=2)
+        
+        # 清内存
         self.results.clear()
         for node in self.nodes.values():
             node._results.clear()
 
+    def load_simulation_results(parquet_file, json_file=None):
+        """读取 Parquet + JSON，合并还原完整结果"""
+        
+        results = {}
+        
+        # 读 Parquet（标量）
+        df = pd.read_parquet(parquet_file)
+        for _, row in df.iterrows():
+            results.setdefault(row['node'], {}).setdefault(row['variable'], {})[row['time']] = row['value']
+        
+        # 读 JSON（数组/字典）
+        if json_file:
+            with open(json_file, 'r', encoding='utf-8') as f:
+                complex_data = json.load(f)
+            for node, vars_dict in complex_data.items():
+                for var, time_dict in vars_dict.items():
+                    slot = results.setdefault(node, {}).setdefault(var, {})
+                    for time_str, val in time_dict.items():
+                        slot[datetime.fromisoformat(time_str)] = (
+                            np.array(val) if isinstance(val, list) else val
+                        )
+        
+        return results
     def _check_unconnected_nodes(self):
         """检查未连接的节点"""
         connected_nodes = set()

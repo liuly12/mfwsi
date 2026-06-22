@@ -1,0 +1,100 @@
+attrs:
+  inputs:
+    rainfall:
+      doc: 降雨
+      unit: mm
+      value: 0
+    reference_et:
+      doc: 参考蒸发
+      unit: mm
+      value: 0
+    temperature:
+      doc: 土壤温度
+      unit: oC
+      value: 20
+  outputs:
+    actual_et:
+      doc: 实际蒸发
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    leakage:
+      doc: 地下渗漏
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    sewage_discharge:
+      doc: 排水口出流
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+  parameters: {}
+  states:
+    imperviousland:
+      doc: 排水管网
+      unit: '-'
+      value:
+        _class: ImperviousLand
+        acquire_keys:
+          UrbanHydro||rainfall_imperviousland: rainfall
+          UrbanHydro||reference_et_imperviousland: reference_et
+        init_config: {}
+    sewersystem:
+      doc: 排水管网
+      unit: '-'
+      value:
+        _class: SewerSystem
+        acquire_keys:
+          imperviousland||surface_runoff: stormwater_inflow
+        init_config: {}
+base_class: ContainerState
+behaviour_running_order:
+- prepare_climate
+- state:imperviousland
+- state:sewersystem
+- update_outputs
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.urbanhydro.state_template
+    qualname: validate_settings
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.urbanhydro.state_template
+    qualname: prepare_climate
+  - __callable__: true
+    module: lib.nodes.urbanhydro.state_template
+    qualname: update_outputs
+class_name: UrbanHydro
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    ImperviousLand:
+      init_params: {}
+      module_class: ImperviousLand
+      module_path: lib.states.landunits.imperviousland
+    SewerSystem:
+      init_params: {}
+      module_class: SewerSystem
+      module_path: lib.nodes.sewersystem.sewersystem
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

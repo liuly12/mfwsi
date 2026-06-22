@@ -82,4 +82,77 @@ def recursive_override_dicts(base_config: Dict, override: Dict) -> Dict:
             merged[key] = val
     
     return merged
+# %%
+"""延迟表达式工具模块，提供声明式参数依赖的能力。"""
+import math
+from typing import List, Dict, Any
 
+
+class ExpressionError(Exception):
+    """表达式求值异常"""
+    pass
+
+
+class DeferredExpr:
+    """
+    延迟求值表达式。
+    
+    在 StateTemplate 的 attr_value 中使用，表示某属性的值需要从容器上下文中计算。
+    框架在 ContainerState._auto_resolve() 阶段统一求值。
+    
+    用法:
+        DeferredExpr('{self.area} * {self.depression_storage_depth}',
+                      depends={'self.area', 'self.depression_storage_depth'})
+    """
+
+    def __init__(self, expression: str, depends: set):
+        self.expression = expression
+        self.depends = depends
+    
+    def evaluate(self, context: Dict[str, Any], extra_namespace: Dict[str, Any] = None) -> Any:
+        """
+        在给定上下文中安全求值。
+        
+        Args:
+            context: 变量名到值的映射，形如 {'self.area': 2000, 'soil.thickness': 0.5}
+        
+        Returns:
+            表达式计算结果
+        
+        Raises:
+            ExpressionError: 缺少必要变量或表达式非法
+        """
+        # 检查依赖完整性
+        missing = [dep for dep in self.depends if dep not in context]
+        if missing:
+            raise ExpressionError(
+                f"表达式 '{self.expression}' 缺少依赖变量: {missing}"
+            )
+
+        try:
+            # 替换所有依赖占位符
+            resolved = self.expression
+            for dep in self.depends:
+                resolved = resolved.replace(f'{{{dep}}}', repr(context[dep]))
+
+            safe_namespace = {
+                '__builtins__': {},
+                'min': min,
+                'max': max,
+                'abs': abs,
+                'round': round,
+                'int': int,
+                'float': float,
+                'bool': bool,
+                'math': math,
+            }
+            if extra_namespace:
+                safe_namespace.update(extra_namespace)
+            return eval(resolved, {'__builtins__': {}}, safe_namespace)
+        except Exception as e:
+            raise ExpressionError(
+                f"表达式 '{self.expression}' 求值失败: {str(e)}"
+            ) from e
+
+    def __repr__(self):
+        return f"utilities.DeferredExpr({self.expression!r}, depends={self.depends!r})"

@@ -13,6 +13,12 @@ def print_instance_attributes(obj):
             value = getattr(obj, attr)
             print(f"{attr}: {value}")
 # %%
+from core.templates.statetemplate import StateTemplate
+from core.factory.statebuilder import StateBuilder
+################################
+# 例1.1 water quality indicator
+################################
+# %%
 ################################
 # 例1.1 water quality indicator
 ################################
@@ -23,6 +29,7 @@ from core.factory.statebuilder import StateBuilder
 template = StateTemplate(class_name='AdditiveWaterQualityIndicator', base_class='State')
 template.add_attr(attr_name='mass', attr_type='states', attr_value=0.0, attr_unit='kg', attr_doc='物质质量')
 template.add_attr(attr_name='concentration', attr_type='states', attr_value=0.0, attr_unit='mg/l', attr_doc='物质浓度')
+
 def update_concentration_from_mass(self, volume: float):
     """根据浓度更新质量"""
     self.concentration = self.mass / max(1e-9, volume) * 1000  # kg/m3 -> mg/L
@@ -33,10 +40,10 @@ def empty(self):
 
 template.add_behaviours(behaviour_type='auxiliary_behaviours', behaviours=[update_concentration_from_mass, empty])
 AdditiveWaterQualityIndicator = StateBuilder.create_state_class(template)
-StateBuilder.generate_class_code(AdditiveWaterQualityIndicator, folder_path = 'lib/states/waterqualityindicators')
+StateBuilder.generate_class_code(AdditiveWaterQualityIndicator, folder_path = 'lib/states/waterqualityindicators/additive')
 StateBuilder.clean_dynamic_module('AdditiveWaterQualityIndicator')
-#from lib.states.additivewaterqualityindicator import AdditiveWaterQualityIndicator
-#WQI = AdditiveWaterQualityIndicator('WQI')
+# from lib.states.waterqualityindicators.additve import AdditiveWaterQualityIndicator
+# WQI = AdditiveWaterQualityIndicator(name = 'WQI')
 # NonAdditiveWaterQualityIndicator 类
 template = StateTemplate(class_name='NonAdditiveWaterQualityIndicator', base_class='State')
 template.add_attr(attr_name='value', attr_type='states', attr_value=0.0, attr_unit='-', attr_doc='状态数值')
@@ -45,10 +52,10 @@ def empty(self):
     self.value = 0.0
 template.add_behaviours(behaviour_type='auxiliary_behaviours', behaviours=[empty])
 NonAdditiveWaterQualityIndicator = StateBuilder.create_state_class(template)
-StateBuilder.generate_class_code(NonAdditiveWaterQualityIndicator, folder_path = 'lib/states/waterqualityindicators')
+StateBuilder.generate_class_code(NonAdditiveWaterQualityIndicator, folder_path = 'lib/states/waterqualityindicators/nonadditive')
 StateBuilder.clean_dynamic_module('NonAdditiveWaterQualityIndicator')
-#from lib.states.nonadditivewaterqualityindicator import NonAdditiveWaterQualityIndicator
-#WQI = NonAdditiveWaterQualityIndicator('WQI')
+from lib.states.waterqualityindicators.nonadditive.nonadditivewaterqualityindicator import NonAdditiveWaterQualityIndicator
+WQI = NonAdditiveWaterQualityIndicator(name = 'WQI')
 # %%
 # TemperatureIndicator 类
 template = StateTemplate(class_name='TemperatureIndicator', base_class='NonAdditiveWaterQualityIndicator')
@@ -61,12 +68,12 @@ def apply_heat_transfer(self):
     temp_change = self.heat_transfer_coeff * temp_diff * self.delta_t
     self.value += temp_change
 template.add_behaviours(behaviour_type='run_behaviours', behaviours=[apply_heat_transfer])
-template.dep_manager.register('NonAdditiveWaterQualityIndicator', 'lib.states.waterqualityindicators.nonadditivewaterqualityindicator', 'NonAdditiveWaterQualityIndicator')
+template.dep_manager.register('NonAdditiveWaterQualityIndicator', 'lib.states.waterqualityindicators.nonadditive.nonadditivewaterqualityindicator', 'NonAdditiveWaterQualityIndicator')
 TemperatureIndicator = StateBuilder.create_state_class(template)
-StateBuilder.generate_class_code(TemperatureIndicator, folder_path = 'lib/states/waterqualityindicators')
+StateBuilder.generate_class_code(TemperatureIndicator, folder_path = 'lib/states/waterqualityindicators/nonadditive')
 StateBuilder.clean_dynamic_module('TemperatureIndicator')
-#from lib.states.temperatureindicator import TemperatureIndicator
-#WQI = TemperatureIndicator('WQI')
+from lib.states.waterqualityindicators.nonadditive.temperatureindicator import TemperatureIndicator
+WQI = TemperatureIndicator(name = 'WQI')
 # NH4Indicator 类
 template = StateTemplate(class_name='NH4Indicator', base_class='AdditiveWaterQualityIndicator')
 template.add_attr(attr_name='nitrification_rate', attr_type='states', attr_value=0.1, attr_unit='-', attr_doc='硝化速率')
@@ -112,12 +119,12 @@ def apply_volatilization(self):
 template.add_behaviours(behaviour_type='run_behaviours', behaviours=[apply_nitrification, apply_volatilization])
 template.add_behaviours(behaviour_type='auxiliary_behaviours', behaviours=[temperature_adjustment])
 template.dep_manager.register('math', 'math')
-template.dep_manager.register('AdditiveWaterQualityIndicator', 'lib.states.waterqualityindicators.additivewaterqualityindicator', 'AdditiveWaterQualityIndicator')
+template.dep_manager.register('AdditiveWaterQualityIndicator', 'lib.states.waterqualityindicators.additive.additivewaterqualityindicator', 'AdditiveWaterQualityIndicator')
 NH4Indicator = StateBuilder.create_state_class(template)
-StateBuilder.generate_class_code(NH4Indicator, folder_path = 'lib/states/waterqualityindicators')
+StateBuilder.generate_class_code(NH4Indicator, folder_path = 'lib/states/waterqualityindicators/additive')
 StateBuilder.clean_dynamic_module('NH4Indicator')
-#from lib.states.nh4indicator import NH4Indicator
-#WQI = NH4Indicator('WQI')
+from lib.states.waterqualityindicators.additive.nh4indicator import NH4Indicator
+WQI = NH4Indicator(name = 'WQI')
 # %%
 ################################
 # 例1.2 water parcel
@@ -125,53 +132,61 @@ StateBuilder.clean_dynamic_module('NH4Indicator')
 # WaterParcel 类
 template = StateTemplate(class_name = 'WaterParcel', base_class='ContainerState')
 template.add_attr(attr_name = 'volume', attr_type = 'states', attr_value = 0, attr_unit = 'm3', attr_doc = '水体积')
-template.add_attr(attr_name = 'water_quality_indicators_info', attr_type = 'parameters', attr_value = {}, attr_unit = '-', attr_doc = '水质综合信息')
+# ---- ★ 水质指标改为 dynamic_states ----
+template.add_attr(
+    attr_name='additive_indicators',
+    attr_type='states',
+    attr_value={
+        'family': 'WaterQualityIndicators.additive',
+        'default_items': [],  # ★ 默认指标
+        'init_config_per_item': {
+            'concentration': 0.0,
+            'mass': 0.0,
+        },
+        'items': [],  # 用户创建时可覆盖
+    },
+    attr_doc='可加性水质指标列表'
+)
+template.add_attr(
+    attr_name='nonadditive_indicators',
+    attr_type='states',
+    attr_value={
+        'family': 'WaterQualityIndicators.nonadditive',
+        'default_items': [],  # ★ 默认指标
+        'init_config_per_item': {
+            'value': 0.0,
+        },
+        'items': [],  # 用户创建时可覆盖
+    },
+    attr_doc='非可加性水质指标列表'
+)
 
-def _initialise_water_quality_indicators(self):
-    """根据配置初始化水质指标实例"""
-    # 获取状态定义存储
-    water_quality_indicators_info = {'additive': [], 'nonadditive': []}
-    if self.water_quality_indicators_info:
-        for indicator_name, indicator_setting in self.water_quality_indicators_info.items():
-            # 获取水质指标类
-            indicator_type = indicator_setting.get('type', None)
-            indicator_config = {k:v for k, v in indicator_setting.items() if k != 'type'} # 不直接用pop，不对原来dict做直接修改
-            if not indicator_type:
-                raise ValueError(f'WaterParcel中的{indicator_name}中的type没有设置，需在water_quality_indicators_info中传入')
-            # 获取类名
-            indicator_config['_class'] = f"WaterQualityIndicators.{indicator_config.get('_class')}"  
-                
-            # 创建状态定义
-            self._create_state_instance(indicator_name, indicator_config)
-            if indicator_type == 'additive':
-                getattr(self, indicator_name).update_concentration_from_mass(self.volume) # 初始化浓度
-    
-            # 分类
-            if indicator_type not in water_quality_indicators_info.keys():
-                water_quality_indicators_info[indicator_type] = []
-            water_quality_indicators_info[indicator_type].append(indicator_name)
-    self.water_quality_indicators_info = water_quality_indicators_info
+def _validate_indicators(self):
+    """
+    """
+    self.update_additive_concentrations()
 
 def update_additive_concentrations(self):
-    """更新浓度"""
-    for additive_indicator in self.water_quality_indicators_info['additive']:
-        getattr(self, additive_indicator).update_concentration_from_mass(self.volume)
+    """更新所有可加性指标的浓度 = 质量 / 体积"""
+    if not self.additive_indicators:
+        return
+    for additive_indicator in self.additive_indicators:
+        additive_indicator.update_concentration_from_mass(self.volume)
 
 def empty(self):
     """清空水包的所有内容，包括水量和水质指标"""
     self.volume = 0
     
-    # 清空所有指标
-    all_indicator_names = self.water_quality_indicators_info['additive'] + self.water_quality_indicators_info['nonadditive']
-    for indicator_name in all_indicator_names:
-        getattr(self, indicator_name).empty()
+    # 清空所有可加性与非可加性指标
+    for indicator in self.additive_indicators + self.nonadditive_indicators:
+        indicator.empty()
 
 def copy(self):
     """生成一个深度拷贝"""
     return utilities.deep_copy(self)
     
 def generate_blank_waterparcel(self):
-    """生成一个空的水包，设置一样只是相关indicators的数值都为0"""
+    """生成一个空的水包，配置相同但指标数值归零"""
     blank = self.copy()
     blank.empty()
     return blank
@@ -181,36 +196,33 @@ def mix(self, water_parcel: 'WaterParcel'):
     if water_parcel is None or water_parcel.volume <= 0:
         return
     
-    # 检查两个水包是否具有相同类型和名称的水质指标
-    for indicator_type in ['additive', 'nonadditive']:
-        self_indicators = set(self._defined_states)
-        other_indicators = set(water_parcel._defined_states)
-        
-        if self_indicators != other_indicators:
-            raise ValueError(f"两个水包必须具有相同的{indicator_type}水质指标类型和名称")
+    # 检查两个水包是否具有完全相同的指标名称集合
+    self_names = set(self._state_index.keys())
+    other_names = set(water_parcel._state_index.keys())
     
+    if self_names != other_names:
+        raise ValueError(f"两个水包{self._name}与{water_parcel._name}必须具有相同的水质指标类型和名称")
+
     # 计算混合后的总体积
     total_volume = self.volume + water_parcel.volume
-    
-    # 处理可加性指标：质量相加
-    for indicator_name in self.water_quality_indicators_info['additive']:
-        self_indicator = getattr(self, indicator_name)
-        other_indicator = getattr(water_parcel, indicator_name)
+
+    # 1. 处理可加性指标：质量相加
+    for self_indicator in self.additive_indicators:
+        other_indicator = water_parcel._state_index[self_indicator._name]
         
         # 质量相加
         self_indicator.mass += other_indicator.mass
         self_indicator.update_concentration_from_mass(total_volume)
 
-    # 处理非可加性指标：体积加权平均
-    for indicator_name in self.water_quality_indicators_info['nonadditive']:
-        self_indicator = getattr(self, indicator_name)
-        other_indicator = getattr(water_parcel, indicator_name)
+    # 2. 处理非可加性指标：体积加权平均
+    for self_indicator in self.nonadditive_indicators:
+        other_indicator = water_parcel._state_index[self_indicator._name]
         
         # 获取两个水包的指标值
         self_value = self_indicator.value
         other_value = other_indicator.value
         
-        # 默认计算体积加权平均
+        # 体积加权平均
         weighted_value = (self.volume * self_value + water_parcel.volume * other_value) / total_volume
             
         # 更新当前水包的指标值
@@ -219,75 +231,72 @@ def mix(self, water_parcel: 'WaterParcel'):
     # 更新当前水包的体积
     self.volume = total_volume
     
-    # 清空被混合水包的状态
-    #water_parcel.empty()
+    # 清空被混合水包的状态（可选，若需要不可逆操作则取消注释）
+    # water_parcel.empty()
 
 def remove(self, water_parcel: 'WaterParcel'):
     """
     从当前水包中移除指定水包的水量和水质（机械减法）
     """
     if water_parcel.volume - self.volume > 1e-9:
-        raise ValueError(f"移除水量({water_parcel.volume}m³)超过现有水量({self.volume}m³)")
+        raise ValueError(f"移除水量({water_parcel.volume}m³)超过水包{self._name}的现有水量({self.volume}m³)")
     
-    # 检查指标是否存在
-    for indicator_type in ['additive', 'nonadditive']:
-        for indicator_name in water_parcel.water_quality_indicators_info[indicator_type]:
-            if indicator_name not in self.water_quality_indicators_info[indicator_type]:
-                raise ValueError(f"水质指标 '{indicator_name}' 不存在于当前水包的{indicator_type}类别中")
+    # 检查指标是否存在且完全一致
+    self_names = set(self._state_index.keys())
+    other_names = set(water_parcel._state_index.keys())
+    if self_names != other_names:
+        raise ValueError("移除的水包{water_parcel._name}必须具有与当前水包{self._name}完全相同的水质指标")
     
-    # 机械减法：直接减去对应的值
     # 1. 减去体积
     self.volume = max(0, self.volume - water_parcel.volume)
     
-    # 2. 减去可加性指标的质量
-    for indicator_name in self.water_quality_indicators_info['additive']:
-        self_indicator = getattr(self, indicator_name)
-        other_indicator = getattr(water_parcel, indicator_name)
+    # 2. 机械减去可加性指标的质量
+    for self_indicator in self.additive_indicators:
+        other_indicator = water_parcel._state_index[self_indicator._name]
         
         # 检查质量是否足够
-        if other_indicator.mass > self_indicator.mass:
-            raise ValueError(f"移除质量({other_indicator.mass}kg)超过现有质量({self_indicator.mass}kg) for indicator '{indicator_name}'")
+        if other_indicator.mass > self_indicator.mass + 1e-9:
+            raise ValueError(f"移除质量({other_indicator.mass}kg)超过水包{self._name}的现有质量({self_indicator.mass}kg) for indicator '{self_indicator._name}'")
             
-        # 机械减法：直接减去质量
+        # 直接减去质量
         self_indicator.mass = max(0, self_indicator.mass - other_indicator.mass)
         self_indicator.update_concentration_from_mass(self.volume)
 
-    # 3. 非可加性指标的值不做处理（注意：非可加性指标通常不直接相减）  
+    # 3. 非可加性指标的值不做处理（物理上移除前后浓度/值不变）
 
 def remove_proportion(self, volume: float) -> 'WaterParcel':
     """
     按比例移除水量及水质
     """
     if volume < 0:
-        raise ValueError("移除水量必须大于0")
+        raise ValueError(f"移除水量必须大于0，现为{volume}")
     if volume - self.volume > 1e-9:
-        raise ValueError(f"移除水量({volume}m³)超过现有水量({self.volume}m³)")
+        raise ValueError(f"移除水量({volume}m³)超过水包{self._name}的现有水量({self.volume}m³)")
     
     # 计算移除比例
     removal_ratio = volume / self.volume if self.volume > 0 else 0
     
-    # 创建被移除的水包
+    # 创建被移除的水包（先复制全部，再按比例“切分”）
     removed_parcel = self.copy()
     removed_parcel.volume = volume
+    
+    # 更新当前水包的体积
     self.volume = max(0, self.volume - volume)
     
-    # 处理可加性指标
-    for indicator_name in self.water_quality_indicators_info['additive']:
-        indicator_obj = getattr(self, indicator_name)
-        removed_mass = indicator_obj.mass * removal_ratio
-        # 更新被移除水包中的指标
-        removed_indicator = getattr(removed_parcel, indicator_name)
-        removed_indicator.mass = removed_mass
-        # 更新当前水包中的指标
-        indicator_obj.mass -= removed_mass
-        if removal_ratio == 1:
-            indicator_obj.update_concentration_from_mass(self.volume)
-    
-    # 不处理非可加性指标
-    
+    # 按比例分配可加性指标的质量
+    for self_indicator, removed_indicator in zip(self.additive_indicators, removed_parcel.additive_indicators):
+        mass_to_remove = self_indicator.mass * removal_ratio
+        removed_indicator.mass = mass_to_remove
+        removed_indicator.update_concentration_from_mass(volume)
+        
+        self_indicator.mass -= mass_to_remove
+        self_indicator.update_concentration_from_mass(self.volume)
+
+    # 3. 非可加性指标的值不做处理（物理上移除前后浓度/值不变）
+        
     return removed_parcel
 
-template.add_behaviours(behaviour_type = 'initialise_behaviours', behaviours = [_initialise_water_quality_indicators])
+template.add_behaviours(behaviour_type = 'initialise_behaviours', behaviours = [_validate_indicators])
 template.add_behaviours(behaviour_type = 'run_behaviours', behaviours = [update_additive_concentrations])
 template.add_behaviours(behaviour_type = 'auxiliary_behaviours', behaviours = [empty, copy, generate_blank_waterparcel, mix, remove, remove_proportion])
 template.dep_manager.register('ContainerState', 'core.state', 'ContainerState')
@@ -296,22 +305,24 @@ WaterParcel = StateBuilder.create_state_class(template)
 StateBuilder.generate_class_code(WaterParcel)
 StateBuilder.clean_dynamic_module('WaterParcel')
 from lib.nodes.waterparcel.waterparcel import WaterParcel
-water_quality_indicators_info = {
-    "temperature": {
-        "type": "nonadditive",
-        "_class": "TemperatureIndicator",
-        "init_config": {"value": 20},
-        "acquire_keys": {('WaterParcel', 'temperature'): 'ambient_temp'}
-    },
-    "NH4": {
-        "type": "additive",
-        "_class": "NH4Indicator",
-        "init_config": {"mass": 0.035},
-        "acquire_keys": {('temperature', 'value'): 'temperature'}
-    },
-}
-WP = WaterParcel(name='WP', water_quality_indicators_info = water_quality_indicators_info, behaviour_running_order = ['state:temperature', 'state:NH4'])
-#print_instance_attributes(WP.temperature)
-# 测试copy
-WP1 = WP.copy()
-print_instance_attributes(WP1.temperature)
+
+
+# ========== 方式1：只用默认指标 ==========
+wp1 = WaterParcel(name='WP1', volume=100)
+# ========== 方式2：添加指标 ==========
+from datetime import datetime
+wp2 = WaterParcel(
+    name='WP2',
+    volume=100,
+    additive_indicators=[
+        {'_class': 'NH4Indicator', 'name': 'NH4', 'mass': 0.035, 'acquire_keys': {('temperature', 'value'): 'temperature'}},
+    ],
+    nonadditive_indicators=[
+        {'_class': 'TemperatureIndicator', 'name': 'temperature', 'value': 20},
+    ],
+    behaviour_running_order = ['state:temperature', 'state:NH4', 'update_additive_concentrations'],
+    t = datetime.now(),
+    delta_t = 1
+)
+wp2.run_behaviours()
+print(wp2._state_index['NH4'].mass)

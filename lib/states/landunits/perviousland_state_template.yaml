@@ -1,0 +1,141 @@
+attrs:
+  inputs:
+    irrigation:
+      doc: 灌溉
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+  outputs:
+    irrigation_demand:
+      doc: 灌溉需求
+      unit: m3
+      value: 0
+  parameters:
+    canopy_interception_depth:
+      doc: 截留深度
+      unit: m
+      value: 0.001
+    infiltration_capacity:
+      doc: 入渗能力，后续会自动转换为m3s
+      unit: mm
+      value: 40
+    irrigation_efficiency:
+      doc: 灌溉效率
+      unit: (0-1]
+      value: 1
+    maximum_allowable_depletion_fraction:
+      doc: 管理者设定的允许耗竭比例（0~1），若指定 0.6，则耗竭到 TAW 的 60% 时触发灌溉（比 RAW 更激进/保守）；若为None，则不灌溉
+      unit: 0-1
+      value: 0
+    percolation_coefficient:
+      doc: 地下产流系数 = percolation / (subsurface + percolation)
+      unit: 0-1
+      value: 0.1
+    surface_runoff_coefficient:
+      doc: 地表产流系数 = surface / effective_precipitation
+      unit: 0-1
+      value: 0.25
+  states:
+    canopy_storage:
+      doc: 冠层截留
+      unit: '-'
+      value:
+        _class: OpenSurfaceTank
+        acquire_keys:
+          PerviousLand||rainfall: inflow
+          PerviousLand||reference_et: potential_et
+        init_config:
+          area:
+            __class__: DeferredExpr
+            __module__: core.utilities
+            depends:
+            - self.area
+            expression: '{self.area}'
+          depth:
+            __class__: DeferredExpr
+            __module__: core.utilities
+            depends:
+            - self.canopy_interception_depth
+            expression: '{self.canopy_interception_depth}'
+    soil:
+      doc: 土壤
+      unit: '-'
+      value:
+        _class: Soil
+        acquire_keys:
+          PerviousLand||attempted_infiltration: attempted_infiltration
+          PerviousLand||potential_et: potential_et
+        init_config:
+          area:
+            __class__: DeferredExpr
+            __module__: core.utilities
+            depends:
+            - self.area
+            expression: '{self.area}'
+          depth:
+            __class__: DeferredExpr
+            __module__: core.utilities
+            depends:
+            - vegetation.rooting_depth
+            expression: '{vegetation.rooting_depth}'
+    vegetation:
+      doc: 植被
+      unit: '-'
+      value:
+        _class: Vegetation
+        init_config: {}
+base_class: LandUnit
+behaviour_running_order:
+- state:vegetation
+- state:canopy_storage
+- calculate_potential_et
+- calculate_attempted_infiltration
+- state:soil
+- partition_effective_precipitation
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours: []
+  run_behaviours:
+  - __callable__: true
+    module: lib.states.landunits.perviousland_state_template
+    qualname: calculate_potential_et
+  - __callable__: true
+    module: lib.states.landunits.perviousland_state_template
+    qualname: calculate_attempted_infiltration
+  - __callable__: true
+    module: lib.states.landunits.perviousland_state_template
+    qualname: partition_effective_precipitation
+class_name: PerviousLand
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    LandUnit:
+      init_params: {}
+      module_class: LandUnit
+      module_path: lib.states.landunits.landunit
+    OpenSurfaceTank:
+      init_params: {}
+      module_class: OpenSurfaceTank
+      module_path: lib.nodes.opensurfacetank
+    Soil:
+      init_params: {}
+      module_class: Soil
+      module_path: lib.nodes.soil
+    Vegetation:
+      init_params: {}
+      module_class: Vegetation
+      module_path: lib.nodes.vegetation
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

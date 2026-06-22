@@ -38,6 +38,7 @@ class DependencyManager:
     # -------------------- 加载（现场执行，不缓存） --------------------
     def _load_dependencies(self) -> Dict[str, Any]:
         """现场加载所有已注册依赖，返回 {别名: 实例} 映射"""
+    
         loaded = {}
         for alias, dep in self.registry.items():
             module_path = dep.get('module_path')
@@ -59,11 +60,10 @@ class DependencyManager:
                 else:
                     target = module
     
-                # 修复：只有提供了 init_params 才实例化
                 if callable(target) and init_params:
                     loaded[alias] = target(**init_params)
                 else:
-                    loaded[alias] = target      # 保留类/模块本身，不实例化
+                    loaded[alias] = target
     
             except Exception as e:
                 raise ImportError(

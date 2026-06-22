@@ -5,12 +5,14 @@ attrs:
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
   outputs:
     outflow:
       doc: 实际出流
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
   parameters:
     capacity:
       doc: 容积
@@ -20,23 +22,18 @@ attrs:
       doc: 滞留时间
       unit: day
       value: 1
-    water_quality_indicators_info:
-      doc: 水质综合信息
-      unit: '-'
-      value: {}
   states:
     storage:
       doc: 存储
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
 base_class: ContainerState
+behaviour_running_order: []
 behaviours:
   auxiliary_behaviours: []
-  initialise_behaviours:
-  - __callable__: true
-    module: lib.nodes.routingtank.state_template
-    qualname: validate_waterparcel
+  initialise_behaviours: []
   run_behaviours:
   - __callable__: true
     module: lib.nodes.routingtank.state_template

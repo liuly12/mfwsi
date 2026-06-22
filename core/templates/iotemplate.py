@@ -9,6 +9,7 @@ from typing import List, Dict, Any, Callable, Tuple, Optional
 from dataclasses import dataclass, field
 import core.utilities as utilities
 from core.templates.templatebase import TemplateBase
+import builtins
 
 #关键设计原则：
 #1.作用域隔离‌：每个template内的方法（allocator/collector/handler）实例拥有‌专属的执行环境‌，通过动态创建函数副本实现
@@ -31,18 +32,24 @@ class RequestTemplate(TemplateBase):
     allocator: Optional[Callable] = None # IO_attr -> records
     collector: Optional[Callable] = None # records -> IO_attr
     auxiliary_attrs: List[str] = field(default_factory=list) # allocator/collector需要参与运算的自我属性（但不能被更改）
+    dependencies: List[Tuple[str, str, str]] = field(default_factory=list)  # 额外的模块依赖
 
     def __post_init__(self):
         """自动验证"""
         super().__init__()
+        # 注册依赖项
+        for dep in self.dependencies:
+            alias, module_path = dep[:2]
+            class_name = dep[2] if len(dep) == 3 else ''
+            self.dep_manager.register(alias, module_path, class_name)
+        # 验证
         self.validate()
 
         # 通过依赖管理器注入
         if self.allocator:
             self.allocator = self.dep_manager.inject_to(self.allocator)
         if self.collector:
-            self.collector = self.dep_manager.inject_to(self.collector)
-        
+            self.collector = self.dep_manager.inject_to(self.collector)        
         self.set_default_methods()
     
     def validate(self):
@@ -98,12 +105,12 @@ class RequestTemplate(TemplateBase):
             self.collector = getattr(self, method_name)
         
     @staticmethod
-    def default_input_enquire_allocator(attr_record_value, arc_ratio = None):
+    def default_input_enquire_allocator(attr_record_value, auxiliary_attrs = None, arc_ratio = None):
         """对于每一个input_enquire attr，默认的iomanager IO records分配至request info的方法"""
         return {attr: None for attr in attr_record_value} # attr_record_value = List[str]
     
     @staticmethod
-    def default_output_order_allocator(attr_record_value, arc_ratio = None):
+    def default_output_order_allocator(attr_record_value, auxiliary_attrs = None, arc_ratio = None):
         """对于每一个output_order attr，默认的iomanager IO records分配至request info的方法"""
         if not arc_ratio:
             return attr_record_value
@@ -132,6 +139,7 @@ class RequestTemplate(TemplateBase):
     def default_parallel_output_order_collector(attr_record: Dict, auxiliary_attrs = None):
         """对于每一个parallel output_order attr，默认的iomanager IO records聚合至IO的处理方法"""
         values = list(attr_record.values())
+        #!!! 如果values里面有None怎么办？默认报错还是警告？
         return sum(values) # attr_record = {(arc_name, t): Any} 返回和
 
 @dataclass
@@ -144,10 +152,17 @@ class HandlerTemplate(TemplateBase):
     from_node_type: str = None
     accepted_info_type: str = None
     auxiliary_attrs: List[str] = field(default_factory=list)
+    dependencies: List[Tuple[str, str, str]] = field(default_factory=list)  # 额外的模块依赖
 
     def __post_init__(self):
         """自动执行字段验证"""
         super().__init__()
+        # （重新）加载依赖项
+        for dep in self.dependencies:
+            alias, module_path = dep[:2]
+            class_name = dep[2] if len(dep) == 3 else ''
+            self.dep_manager.register(alias, module_path, class_name)
+        # 验证
         self.validate()
         # 如果需要延迟注入，只声明不执行
         if self.handler:
@@ -187,20 +202,27 @@ class HandlerTemplate(TemplateBase):
     def _check_accepted_info_type(self, request_info: Any):
         """检查输入的数据类型是否与接收的类型一致"""
         # 找出accepted_info_type
-        # 如果是str就在module_dependencies里面寻找，如果不是就直接用
-        if isinstance(self.accepted_info_type, str):
-            # 此时才真正加载依赖
-            loaded_dependencies = self.dep_manager._load_dependencies()
-            accepted_info_type = loaded_dependencies[self.accepted_info_type]
-        else:
-            accepted_info_type = self.accepted_info_type
-        # 检验一致性
-        if not isinstance(request_info, accepted_info_type):
-            expected_name = getattr(accepted_info_type, '__name__', str(accepted_info_type))
-            actual_name = type(request_info).__name__
-            raise TypeError(
-                f'Handler {self.handler_name}要求 {expected_name} 类型，但收到 {actual_name} 类型'
-            )
+        if self.accepted_info_type != 'NoneType': #!!! 如果是NoneType就不检查，因为没有意义 —— 也就是说，如果设定为NoneType，就在后续handle request的时候不会检查变量类型
+            # ---- 第一层 try：先试内置类型 ----
+            try:
+                accepted_info_type = getattr(builtins, self.accepted_info_type)
+            except AttributeError:
+                # ---- 第二层 try：再试依赖管理器 ----
+                try:
+                    loaded_dependencies = self.dep_manager._load_dependencies()
+                    accepted_info_type = loaded_dependencies[self.accepted_info_type]
+                except KeyError:
+                    raise ValueError(
+                        f"Handler '{self.handler_name}' 对应的变量 {self.self_attr} 声明的类型标识 '{self.accepted_info_type}' "
+                        f"既不是 Python 内置类型，也未在模块依赖中找到。"
+                    )
+            # 检验一致性
+            if not isinstance(request_info, accepted_info_type):
+                expected_name = getattr(accepted_info_type, '__name__', str(accepted_info_type))
+                actual_name = type(request_info).__name__
+                raise TypeError(
+                    f'Handler {self.handler_name} 对应的变量 {self.self_attr} 要求 {expected_name} 类型，但收到 {actual_name} 类型'
+                )
     
     @staticmethod 
     def default_input_reception_handler(input_attr, request, auxiliary_attrs = None):

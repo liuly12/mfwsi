@@ -1,0 +1,39 @@
+attrs:
+  inputs:
+    ambient_temp:
+      doc: 环境温度
+      unit: °C
+      value: 25.0
+  outputs: {}
+  parameters:
+    heat_transfer_coeff:
+      doc: 热交换系数
+      unit: W/m²·K
+      value: 0.05
+  states: {}
+base_class: NonAdditiveWaterQualityIndicator
+behaviour_running_order: []
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours: []
+  run_behaviours:
+  - __callable__: true
+    module: lib.states.waterqualityindicators.nonadditive.temperatureindicator_state_template
+    qualname: apply_heat_transfer
+class_name: TemperatureIndicator
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    NonAdditiveWaterQualityIndicator:
+      init_params: {}
+      module_class: NonAdditiveWaterQualityIndicator
+      module_path: lib.states.waterqualityindicators.nonadditive.nonadditivewaterqualityindicator
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

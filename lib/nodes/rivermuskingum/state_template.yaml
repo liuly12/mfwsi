@@ -1,10 +1,17 @@
 attrs:
   inputs:
+    attempted_seepage:
+      doc: 由其他模块地下水计算的渗漏
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
     inflow:
       doc: 上游入流
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
     pet:
       doc: 潜在蒸散发速率（由外部气象模块提供）
       unit: m/s
@@ -15,16 +22,19 @@ attrs:
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
     outflow:
       doc: 下游出流
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
     seepage_loss:
       doc: 本时段渗漏损失
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
   parameters:
     K:
       doc: 蓄水常数（None时由曼宁公式自动估算）
@@ -100,22 +110,23 @@ attrs:
       unit: '-'
       value:
         _class: WaterParcel
+        init_config: {}
 base_class: ContainerState
+behaviour_running_order:
+- river_muskingum_routing
+- state:storage
 behaviours:
   auxiliary_behaviours:
   - __callable__: true
     module: lib.nodes.rivermuskingum.state_template
-    qualname: _muskingum_coefficients
+    qualname: _calc_geometry
   - __callable__: true
     module: lib.nodes.rivermuskingum.state_template
     qualname: _estimate_K
   - __callable__: true
     module: lib.nodes.rivermuskingum.state_template
-    qualname: _calc_geometry
-  initialise_behaviours:
-  - __callable__: true
-    module: lib.nodes.rivermuskingum.state_template
-    qualname: validate_waterparcel
+    qualname: _muskingum_coefficients
+  initialise_behaviours: []
   run_behaviours:
   - __callable__: true
     module: lib.nodes.rivermuskingum.state_template

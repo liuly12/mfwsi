@@ -36,6 +36,12 @@ handler_templates:
               init_params: {}
               module_class: ''
               module_path: core.utilities
+        dependencies:
+        - __python_tuple__: true
+          items:
+          - WaterParcel
+          - lib.nodes.waterparcel
+          - WaterParcel
         from_node_type: '*'
         handler:
           __callable__: true
@@ -44,23 +50,11 @@ handler_templates:
         handler_name: '*'
         handler_type: input_reception
         self_attr: inflow
-  output_residue: {}
-request_templates:
-  input_enquire: {}
-  output_order:
-    outflow:
-      ResidualLSTM||lstm_correct_flow:
-        __class__: RequestTemplate
+      PySWMM_Module||handle_pyswmm_total_outflow_volume_LPS:
+        __class__: HandlerTemplate
         __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_output_order_allocator
+        accepted_info_type: float
         auxiliary_attrs: []
-        collector:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
         dep_manager:
           __class__: DependencyManager
           __module__: core.dependencymanager
@@ -73,13 +67,16 @@ request_templates:
               init_params: {}
               module_class: ''
               module_path: core.utilities
-        distribute_mode: sequential
-        request_name: lstm_correct_flow
-        request_type: output_order
-        self_attr: outflow
-        to_node_spec:
-          __python_tuple__: true
-          items:
-          - flow_sim
-          - '*'
-        to_node_type: ResidualLSTM
+        dependencies: []
+        from_node_type: PySWMM_Module
+        handler:
+          __callable__: true
+          module: lib.nodes.routingtank.iomanager_template
+          qualname: handle_pyswmm_total_outflow
+        handler_name: handle_pyswmm_total_outflow_volume_LPS
+        handler_type: input_reception
+        self_attr: inflow
+  output_residue: {}
+request_templates:
+  input_enquire: {}
+  output_order: {}

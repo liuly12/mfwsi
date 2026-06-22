@@ -1,41 +1,57 @@
 attrs:
   inputs: {}
   outputs: {}
-  parameters:
-    water_quality_indicators_info:
-      doc: 水质综合信息
-      unit: '-'
-      value: {}
+  parameters: {}
   states:
+    additive_indicators:
+      doc: 可加性水质指标列表
+      unit: ''
+      value:
+        default_items: []
+        family: WaterQualityIndicators.additive
+        init_config_per_item:
+          concentration: 0.0
+          mass: 0.0
+        items: []
+    nonadditive_indicators:
+      doc: 非可加性水质指标列表
+      unit: ''
+      value:
+        default_items: []
+        family: WaterQualityIndicators.nonadditive
+        init_config_per_item:
+          value: 0.0
+        items: []
     volume:
       doc: 水体积
       unit: m3
       value: 0
 base_class: ContainerState
+behaviour_running_order: []
 behaviours:
   auxiliary_behaviours:
-  - __callable__: true
-    module: lib.nodes.waterparcel.state_template
-    qualname: remove
-  - __callable__: true
-    module: lib.nodes.waterparcel.state_template
-    qualname: copy
-  - __callable__: true
-    module: lib.nodes.waterparcel.state_template
-    qualname: remove_proportion
-  - __callable__: true
-    module: lib.nodes.waterparcel.state_template
-    qualname: generate_blank_waterparcel
   - __callable__: true
     module: lib.nodes.waterparcel.state_template
     qualname: empty
   - __callable__: true
     module: lib.nodes.waterparcel.state_template
+    qualname: copy
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: generate_blank_waterparcel
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
     qualname: mix
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: remove
+  - __callable__: true
+    module: lib.nodes.waterparcel.state_template
+    qualname: remove_proportion
   initialise_behaviours:
   - __callable__: true
     module: lib.nodes.waterparcel.state_template
-    qualname: _initialise_water_quality_indicators
+    qualname: _validate_indicators
   run_behaviours:
   - __callable__: true
     module: lib.nodes.waterparcel.state_template

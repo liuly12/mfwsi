@@ -1,22 +1,20 @@
 # Auto-generated behaviors file
 # User-defined functions extracted from template
 
-def validate_waterparcel(self):
-    """校验 storage/inflow/outflow 的水质指标一致性"""
-    if not (self.storage.water_quality_indicators_info ==
-            self.inflow.water_quality_indicators_info ==
-            self.outflow.water_quality_indicators_info):
-        raise ValueError("storage/inflow/outflow 的 water_quality_indicators_info 设置不一致，请检查 config")
-
 def river_muskingum_routing(self):
     """
     基于马斯京根法的河道洪水演算，包含蒸发和渗漏损失，严格保证质量守恒。
     """
+    # previous_storage = self.storage.volume
     # ---- 1. 混合入流 ----
     self.storage.mix(self.inflow)
 
-    # ---- 2. 物质衰减/反应 ----
-    self.storage.run_behaviours()
+    # ---- 2. 计算河道渗漏损失 ----
+    self.seepage_loss = self.attempted_seepage.copy()
+    if self.seepage_loss.volume > self.storage.volume:
+        print(f'警告：河道{self._name} 计划渗漏 {self.seepage_loss.volume} m3超过实际水量 {self.storage.volume} m3，将只渗漏后者')
+        self.seepage_loss.volume = self.storage.volume
+    self.storage.remove(self.seepage_loss)
 
     # ---- 3. 计算河道蒸发损失 ----
     self._calc_geometry()
@@ -30,22 +28,11 @@ def river_muskingum_routing(self):
         self.evap_loss.volume = evap_volume
     self.storage.remove(self.evap_loss)  # 蒸发只带走纯水
 
-    # ---- 4. 计算河道渗漏损失 ----
-    self.seepage_loss = self.storage.copy()
-    self.seepage_loss.empty() # 空[WaterParcel]
-    if self.bed_conductivity > 0:
-        self._calc_geometry()
-        bed_area = self.wetted_perimeter * self.length
-        seepage_volume = self.bed_conductivity * bed_area * self.delta_t # 需要增加对于gw head的判断
-        seepage_volume = min(seepage_volume, self.storage.volume * 0.5) # 限制渗水不超过蓄水的一半
-        if seepage_volume > 0:
-            self.seepage_loss = self.storage.remove_proportion(seepage_volume)
-
-    # ---- 5. 确定马斯京根参数 ----
+    # ---- 4. 确定马斯京根参数 ----
     self._estimate_K()
     x_val = max(0.0, min(0.5, self.x))  # 钳制在 [0, 0.5]
 
-    # ---- 6. 子时段演算（保证数值稳定） ----
+    # ---- 5. 子时段演算（保证数值稳定） ----
     if self.K <= 0 or self.K < self.delta_t * 0.1:
         # K 太小，退化为简单出流（全部蓄水作为出流）
         outflow_volume = self.storage.volume
@@ -82,38 +69,23 @@ def river_muskingum_routing(self):
         self.prev_inflow_vol = self.inflow.volume
         self.prev_outflow_vol = total_outflow
 
-    # ---- 9. 更新诊断输出 ----
+    # ---- 6. 更新诊断输出 ----
     self._calc_geometry()
     if self.depth > 0 and self.K is not None and self.K > 0:
         self.channel_velocity = self.length / self.K if isinstance(self.K, (int, float)) else 0.0
     else:
         self.channel_velocity = 0.0
-
-def _muskingum_coefficients(self, K, x, dt):
-    """
-    计算马斯京根系数 C0, C1, C2。
-    确保 C0 + C1 + C2 = 1。
-    """
-    denominator = K - K * x + 0.5 * dt
-    C0 = (-K * x + 0.5 * dt) / denominator
-    C1 = (K * x + 0.5 * dt) / denominator
-    C2 = (K - K * x - 0.5 * dt) / denominator
-    return C0, C1, C2
-
-def _estimate_K(self):
-    """
-    使用曼宁公式估算蓄水常数 K（洪水波传播时间）。
-    K = L / V，其中 V 由曼宁公式计算。
-    """
-    self._calc_geometry()
-    if self.hydraulic_radius <= 0:
-        self.K = self.delta_t  # 无水时返回步长作为兜底
-    else:
-        velocity = (1 / self.mannning_n) * (self.hydraulic_radius ** (2/3)) * (self.slope ** 0.5)
-        if velocity <= 0:
-            self.K = self.delta_t
-        else:
-            self.K = self.length / velocity
+    
+    # # 检查mass_balance
+    # delta_storage = self.storage.volume - previous_storage
+    # mb_error = self.inflow.volume - self.outflow.volume - self.seepage_loss.volume - delta_storage
+    # if abs(mb_error) > constants.FLOAT_ACCURACY:
+    #     print(f'水量平衡在河流 {self._name} 时间 {self.t} 中未能达到，{mb_error}, 其中'
+    #           f'inflow = {self.inflow.volume},'
+    #           f'outflow = {self.outflow.volume},'
+    #           f'seepage_loss = {self.seepage_loss.volume},'
+    #           f'delta_storage = {delta_storage},'
+    #           )
 
 def _calc_geometry(self):
     """
@@ -153,4 +125,30 @@ def _calc_geometry(self):
     self.top_width = top_width
     self.wetted_perimeter = wetted_perimeter
     self.hydraulic_radius = hydraulic_radius
+
+def _estimate_K(self):
+    """
+    使用曼宁公式估算蓄水常数 K（洪水波传播时间）。
+    K = L / V，其中 V 由曼宁公式计算。
+    """
+    self._calc_geometry()
+    if self.hydraulic_radius <= 0:
+        self.K = self.delta_t  # 无水时返回步长作为兜底
+    else:
+        velocity = (1 / self.mannning_n) * (self.hydraulic_radius ** (2/3)) * (self.slope ** 0.5)
+        if velocity <= 0:
+            self.K = self.delta_t
+        else:
+            self.K = self.length / velocity
+
+def _muskingum_coefficients(self, K, x, dt):
+    """
+    计算马斯京根系数 C0, C1, C2。
+    确保 C0 + C1 + C2 = 1。
+    """
+    denominator = K - K * x + 0.5 * dt
+    C0 = (-K * x + 0.5 * dt) / denominator
+    C1 = (K * x + 0.5 * dt) / denominator
+    C2 = (K - K * x - 0.5 * dt) / denominator
+    return C0, C1, C2
 

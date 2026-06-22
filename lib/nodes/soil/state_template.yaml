@@ -1,0 +1,109 @@
+attrs:
+  inputs:
+    attempted_infiltration:
+      doc: 降雨入流
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    potential_et:
+      doc: 参考蒸发
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+  outputs:
+    actual_et:
+      doc: 实际蒸发
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    effective_precipitation:
+      doc: 蓄满产流
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    infiltration_excess:
+      doc: 超渗产流
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+  parameters:
+    area:
+      doc: 面积
+      unit: m2
+      value: 10
+    depth:
+      doc: 深度
+      unit: m
+      value: 1
+    field_capacity:
+      doc: 田间持水能力，后续会自动转换为m3
+      unit: 0-1
+      value: 0.3
+    infiltration_capacity:
+      doc: 每日入渗能力，后续会自动转换为m3
+      unit: mm
+      value: 40
+    total_porosity:
+      doc: 总孔隙率，后续会自动转换为m3
+      unit: 0-1
+      value: 0.45
+    wilting_point:
+      doc: 凋萎系数，后续会自动转换为m3
+      unit: 0-1
+      value: 0.15
+  states:
+    actual_infiltration:
+      doc: 实际入渗
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+    storage:
+      doc: 土壤水
+      unit: '-'
+      value:
+        _class: WaterParcel
+        init_config: {}
+base_class: ContainerState
+behaviour_running_order:
+- water_balance
+- state:storage
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.soil.state_template
+    qualname: validate_waterparcel
+  - __callable__: true
+    module: lib.nodes.soil.state_template
+    qualname: transform_into_volume
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.soil.state_template
+    qualname: water_balance
+class_name: Soil
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

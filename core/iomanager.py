@@ -177,7 +177,7 @@ class IOManager:
                                                                 handler_type = 'input_reception',
                                                                 self_attr = input_attr,
                                                                 from_node_type = '*',
-                                                                accepted_info_type = str(type(input_attr)),
+                                                                accepted_info_type = type(input_attr).__name__, #!!! 这个其实也不对，因为一开始设为比如class的初始值为dict = {'_class': ..., 'init_config': {}}，这个时候就成dict了，实际应为对应的class的名称
                                                                 auxiliary_attrs = [],
                                                                 handler = HandlerTemplate.default_input_reception_handler
                                                                 )
@@ -260,9 +260,11 @@ class IOManager:
                 collector = request_template.collector
                 arc_ratios = request_template.arc_ratios
 
-                target_attr = getattr(self, bc_attr_type)[attr] # 不会自动更新
                 attr_records = getattr(self, bc_attr_type.rstrip('s')+'_records')[attr] # 会自动更新 # 被动更新的与主动查询的不会交叉，所以不会出现collector处理被动更新的情况
+                auxiliary_attrs = self._general_enquire(request_template.auxiliary_attrs)
                 for arc_name in request_template.arcs:
+                    target_attr = getattr(self, bc_attr_type)[attr] # 每次更新
+                    
                     arc_ratio = arc_ratios[arc_name]
                     # 基于IO初始化records并生成request
                     if request_type == 'input_enquire':
@@ -271,7 +273,7 @@ class IOManager:
                     if request_type == 'output_order':
                         info = utilities.deep_copy(target_attr, None)
                         target_attr_handler = request_template.to_node_spec
-                    info = allocator(info, arc_ratio)
+                    info = allocator(info, auxiliary_attrs, arc_ratio)
                     request = Request(_type = request_type,
                                       self_attr = request_template.self_attr,
                                       info = info,
@@ -283,17 +285,19 @@ class IOManager:
                     if distribute_mode == 'sequential':
                         # 从records即时更新至exchange
                         auxiliary_attrs = self._general_enquire(request_template.auxiliary_attrs)
-                        target_attr = collector(attr_records, auxiliary_attrs)
+                        target_attr_after_feedback = collector(attr_records, auxiliary_attrs)
                         #!!! 貌似应该检查类型是否一致
                         
-                        getattr(self, bc_attr_type)[attr] = target_attr # 更新原字典值
+                        if target_attr_after_feedback: #!!! 目前只是检查是否为None
+                            getattr(self, bc_attr_type)[attr] = target_attr_after_feedback # 更新原字典值
                 if distribute_mode == 'parallel':
                     # 所有arcs全部运行完毕后从records更新至exchange
                     auxiliary_attrs = self._general_enquire(request_template.auxiliary_attrs)
-                    target_attr = collector(attr_records, auxiliary_attrs)
+                    target_attr_after_feedback = collector(attr_records, auxiliary_attrs)
                     #!!! 貌似应该检查类型是否一致
                     
-                    getattr(self, bc_attr_type)[attr] = target_attr # 更新原字典值
+                    if target_attr_after_feedback: #!!! 目前只是检查是否为None
+                        getattr(self, bc_attr_type)[attr] = target_attr_after_feedback # 更新原字典值
 
     def handle_request(self, arc_name: str, from_node_type: str, request: Request):
         """处理请求"""
@@ -305,7 +309,7 @@ class IOManager:
             target_attr, target_handler = request.target_attr_handler
             # 查找合适的handler
             handler_key = (from_node_type, target_handler) # from_node_type是必须的吗？
-            if handler_key in self.handler_templates:
+            if handler_key in self.handler_templates['input_reception'][target_attr]:
                 target_handler_template = self.handler_templates['input_reception'][target_attr][handler_key]
             else:
                 target_handler_template = self.handler_templates['input_reception'][target_attr][('*', '*')] # 使用默认handlers
