@@ -9,52 +9,94 @@ attrs:
       unit: mm
       value: 0
     temperature:
-      doc: 土壤温度
-      unit: oC
+      doc: 气温
+      unit: °C
       value: 20
   outputs:
     actual_et:
-      doc: 实际蒸发
-      unit: '-'
+      doc: ''
+      unit: ''
       value:
         _class: WaterParcel
         init_config: {}
-    leakage:
-      doc: 地下渗漏
-      unit: '-'
+    cso_overflow:
+      doc: ''
+      unit: ''
       value:
         _class: WaterParcel
         init_config: {}
-    sewage_discharge:
-      doc: 排水口出流
-      unit: '-'
+    leakage_to_gw:
+      doc: ''
+      unit: ''
       value:
         _class: WaterParcel
         init_config: {}
-  parameters: {}
+    sewage_to_wwtp:
+      doc: ''
+      unit: 排向 WWTP 的污水（需 arc 连接到 WWTP 节点）
+      value:
+        _class: WaterParcel
+        init_config: {}
+    storm_discharge:
+      doc: ''
+      unit: ''
+      value:
+        _class: WaterParcel
+        init_config: {}
+  parameters:
+    combined_fraction:
+      doc: 合流制面积占比（0=全分流，1=全合流）
+      unit: (0~1)
+      value: 0.6
   states:
+    combined_sewer:
+      doc: ''
+      unit: ''
+      value:
+        _class: SewerSystem
+        acquire_keys:
+          UrbanHydro||inflow_combined: inflow
+        init_config: {}
+    households:
+      doc: ''
+      unit: ''
+      value:
+        _class: Households
+        init_config: {}
     imperviousland:
-      doc: 排水管网
-      unit: '-'
+      doc: ''
+      unit: ''
       value:
         _class: ImperviousLand
         acquire_keys:
           UrbanHydro||rainfall_imperviousland: rainfall
           UrbanHydro||reference_et_imperviousland: reference_et
         init_config: {}
-    sewersystem:
-      doc: 排水管网
-      unit: '-'
+    sanitary_sewer:
+      doc: ''
+      unit: ''
       value:
         _class: SewerSystem
         acquire_keys:
-          imperviousland||surface_runoff: stormwater_inflow
+          UrbanHydro||inflow_sanitary: inflow
+        init_config: {}
+    storm_sewer:
+      doc: ''
+      unit: ''
+      value:
+        _class: SewerSystem
+        acquire_keys:
+          UrbanHydro||inflow_storm: inflow
         init_config: {}
 base_class: ContainerState
 behaviour_running_order:
 - prepare_climate
 - state:imperviousland
-- state:sewersystem
+- state:households
+- distribute_inflows
+- state:combined_sewer
+- state:storm_sewer
+- state:sanitary_sewer
 - update_outputs
 behaviours:
   auxiliary_behaviours: []
@@ -68,6 +110,9 @@ behaviours:
     qualname: prepare_climate
   - __callable__: true
     module: lib.nodes.urbanhydro.state_template
+    qualname: distribute_inflows
+  - __callable__: true
+    module: lib.nodes.urbanhydro.state_template
     qualname: update_outputs
 class_name: UrbanHydro
 dep_manager:
@@ -78,6 +123,10 @@ dep_manager:
       init_params: {}
       module_class: ContainerState
       module_path: core.state
+    Households:
+      init_params: {}
+      module_class: Households
+      module_path: lib.nodes.households.households
     ImperviousLand:
       init_params: {}
       module_class: ImperviousLand

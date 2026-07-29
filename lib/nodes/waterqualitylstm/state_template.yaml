@@ -1,0 +1,198 @@
+dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
+    State:
+      module_path: core.state
+      module_class: State
+      init_params: {}
+    torch:
+      module_path: torch
+      module_class: ''
+      init_params: {}
+    os:
+      module_path: os
+      module_class: ''
+      init_params: {}
+    np:
+      module_path: numpy
+      module_class: ''
+      init_params: {}
+    plt:
+      module_path: matplotlib.pyplot
+      module_class: ''
+      init_params: {}
+    pd:
+      module_path: pandas
+      module_class: ''
+      init_params: {}
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+class_name: WaterQualityLSTM
+base_class: State
+attrs:
+  inputs: {}
+  outputs: {}
+  states:
+    lstm:
+      value: null
+      unit: '-'
+      doc: nn.LSTM 实例
+    fc1:
+      value: null
+      unit: '-'
+      doc: nn.Linear 实例
+    fc2:
+      value: null
+      unit: '-'
+      doc: nn.Linear 实例
+    relu:
+      value: null
+      unit: '-'
+      doc: nn.ReLU 实例
+    drop:
+      value: null
+      unit: '-'
+      doc: nn.Dropout 实例
+    buffer:
+      value: []
+      unit: '-'
+      doc: 滑动窗口缓冲区
+    input_vars:
+      value: []
+      unit: '-'
+      doc: 输入变量名列表
+    output_vars:
+      value: []
+      unit: '-'
+      doc: 输出变量名列表
+    input_dim:
+      value: 0
+      unit: '-'
+      doc: LSTM输入维度
+    output_dim:
+      value: 0
+      unit: '-'
+      doc: LSTM输出维度
+    is_trained:
+      value: false
+      unit: '-'
+      doc: 是否已完成训练
+    training_stats:
+      value: {}
+      unit: '-'
+      doc: 训练统计信息
+  parameters:
+    var_config:
+      value: {}
+      unit: '-'
+      doc: 变量配置字典
+    wfdid:
+      value: ''
+      unit: '-'
+      doc: 流域ID，用于区分不同流域的模型
+    seq_length:
+      value: 24
+      unit: '-'
+      doc: 回溯窗口长度
+    hidden_size:
+      value: 64
+      unit: '-'
+      doc: LSTM隐藏层维度
+    num_layers:
+      value: 2
+      unit: '-'
+      doc: LSTM层数
+    dropout:
+      value: 0.2
+      unit: '-'
+      doc: Dropout比率
+    learning_rate:
+      value: 0.001
+      unit: '-'
+      doc: 训练学习率
+    num_epochs:
+      value: 100
+      unit: '-'
+      doc: 训练轮数
+    force_retrain:
+      value: false
+      unit: '-'
+      doc: 是否强制重新训练
+    device:
+      value: cpu
+      unit: '-'
+      doc: 计算设备
+    model_dir:
+      value: ./models
+      unit: '-'
+      doc: 模型保存目录
+    model_file:
+      value: ''
+      unit: '-'
+      doc: 模型文件路径（可自动生成）
+    training_data_path:
+      value: null
+      unit: '-'
+      doc: 训练数据路径
+    training_target_vars:
+      value: []
+      unit: '-'
+      doc: 训练目标变量
+class_attrs: {}
+behaviours:
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: initialize
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: step
+  auxiliary_behaviours:
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _parse_var_config
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _load_training_data
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _train_model
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _save_model
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _load_pretrained_model
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _auto_generate_model_path
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _build_model_structure
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _build_current_features
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _push_buffer
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _make_input_tensor
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: forward_pass
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _plot_training_curves
+  - __callable__: true
+    module: lib.nodes.waterqualitylstm.state_template
+    qualname: _print_training_summary
+behaviour_running_order: []

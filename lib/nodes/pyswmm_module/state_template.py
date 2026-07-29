@@ -1,226 +1,56 @@
 # Auto-generated behaviors file
 # User-defined functions extracted from template
 
-def swmm_step(self):
-    """
-    推进一个报告间隔，然后读取并更新所有 outputs。
-    首次调用时惰性构建 SWMM 引擎。
-    内部使用 sim.current_time 精确控制报告频率，不再依赖固定步数。
-    """
-    end_time_reached = False
+def _send_command(self):
+    # 惰性初始化
+    if not self._started:
+        self._parse_inp()
+        patched_path = self._prepare_patched_inp()
+        self._start_subprocess(patched_path)
     
-    # ---- 惰性构建 ----
-    if not self._swmm_initialized:
-        self._build_swmm_model()
-        # 记录本次调用的起始报告时间
-        self._sim_start_t = self._swmm_sim.current_time
-        self._last_report_time = self._swmm_sim.current_time
-
-    # ---- 注入外部驱动 ----
-    self._inject_rainfall()
-    self._inject_inflow()
+    if self._finished:
+        return
     
-    # ---- 推进子步，直到到达下一个报告时间点 ----
-    next_report_time = min(self._swmm_sim.end_time, self._last_report_time + datetime.timedelta(seconds=self.delta_t))
-
-    while self._swmm_sim.current_time < next_report_time:
-        time_code = self._swmm_sim._model.swmm_step()
-        
-        self._swmm_accum_steps += 1
-
-        if time_code < 0:
-            end_time_reached = True
-            print(f"PySWMM {self._name}异常中断：模拟结束于 {self._swmm_sim.current_time.strftime('%H:%M:%S')}，退出码: {time_code}")
-            break
+    if self.rainfall:
+        invalid = set(self.rainfall.keys()) - self._valid_gage_ids
+        if invalid:
+            raise KeyError(f"[{self._name}] 无效雨量计ID: {sorted(invalid)}")
+    if self.inflow:
+        invalid = set(self.inflow.keys()) - self._valid_node_ids
+        if invalid:
+            raise KeyError(f"[{self._name}] 无效节点ID: {sorted(invalid)}")
     
-    # ==== 每完成一个报告步，打印一次 ====
-    elapsed_hours = (self._swmm_sim.current_time - self._sim_start_t).total_seconds() / 3600
-    print(f"  [Report] 引擎时间: {self._swmm_sim.current_time.strftime('%H:%M:%S')}  |  "
-          f"已运行: {elapsed_hours:.2f} h  |  累计子步: {self._swmm_accum_steps}")
+    self._cmd_queue.put({
+        'command': 'step',
+        'rainfall': self.rainfall or {},
+        'inflow': self.inflow or {}
+    })
+    print(f"  📤 [{self._name}] 发送 step 命令, rainfall={self.rainfall}, inflow={self.inflow}")
 
-    self._last_report_time = self._swmm_sim.current_time   # 更新报告基准时间
-    self._compute_outfall()
+def _receive_result(self):
+    if self._finished or not self._started:
+        return
     
-    # ---- 正常结束判断（你发现漏洞的地方）----
+    result = self._res_queue.get(timeout=120)
+    print(f"  📥 [{self._name}] 收到结果: status={result.get('status')}, flow={result.get('outfall_flow')}")
+
+    if result['status'] == 'error':
+        self._cleanup_subprocess()
+        raise RuntimeError(f"[{self._name}] 子进程错误: {result.get('message')}")
     
-    if end_time_reached or self._swmm_sim.current_time >= self._swmm_sim.end_time:
-        self._swmm_sim.close()
-        print(f'pyswmm 关闭')
-        pyswmm.simulation._sim_state_instance.sim_is_instantiated = False
+    self.outfall_flow_rate = result.get('outfall_flow', 0.0)
+    self.total_outflow_volume = result.get('outfall_volume', 0.0)
 
-def patch_inp_file(
-    self,
-    routing_step: str = None,
-    report_step: str = None,
-    start_date: str = None,
-    start_time: str = None,
-    end_date: str = None,
-    end_time: str = None,
-) -> str:
-    """
-    读取 .inp 文件，修改 [OPTIONS] 中的时间参数，返回修改后的字符串。
-    不修改原文件。只替换显式传入的字段，其余保持原样。
+    if result.get('end_reached', False):
+        self._finished = True
+        self._cleanup_subprocess()
+        print(f"  🏁 [{self._name}] 模拟完成")
 
-    Parameters
-    ----------
-    routing_step : str, optional
-        路由步长，如 '00:01:00'（HH:MM:SS）
-    report_step : str, optional
-        报告步长，如 '00:01:00'
-    start_date : str, optional
-        模拟开始日期，如 '01/01/2023'
-    start_time : str, optional
-        模拟开始时间，如 '00:00:00'
-    end_date : str, optional
-        模拟结束日期，如 '12/31/2123'
-    end_time : str, optional
-        模拟结束时间，如 '23:59:59'
-
-    Returns
-    -------
-    str
-        修改后的 .inp 内容
-    """
+def _parse_inp(self):
     with open(self.inp_file_path, 'r') as f:
         content = f.read()
-
-    lines = content.split('\n')
-    in_options = False
-    new_lines = []
-
-    for line in lines:
-        stripped = line.strip().upper()
-
-        # 进入 [OPTIONS] 段落
-        if stripped.startswith('[OPTIONS]'):
-            in_options = True
-            new_lines.append(line)
-            continue
-
-        # 离开 [OPTIONS] 段落
-        if in_options and stripped.startswith('[') and stripped != '[OPTIONS]':
-            in_options = False
-
-        if in_options:
-            if routing_step is not None and stripped.startswith('ROUTING_STEP'):
-                new_lines.append(f'ROUTING_STEP         {routing_step}')
-                continue
-            if report_step is not None and stripped.startswith('REPORT_STEP'):
-                new_lines.append(f'REPORT_STEP          {report_step}')
-                continue
-            if start_date is not None and stripped.startswith('START_DATE'):
-                new_lines.append(f'START_DATE           {start_date}')
-                continue
-            if start_time is not None and stripped.startswith('START_TIME'):
-                new_lines.append(f'START_TIME           {start_time}')
-                continue
-            if end_date is not None and stripped.startswith('END_DATE'):
-                new_lines.append(f'END_DATE             {end_date}')
-                continue
-            if end_time is not None and stripped.startswith('END_TIME'):
-                new_lines.append(f'END_TIME             {end_time}')
-                continue
-            if start_date is not None and stripped.startswith('REPORT_START_DATE'):
-                new_lines.append(f'REPORT_START_DATE    {start_date}')
-                continue
-            if start_time is not None and stripped.startswith('REPORT_START_TIME'):
-                new_lines.append(f'REPORT_START_TIME    {start_time}')
-                continue
-
-        new_lines.append(line)
-
-    return '\n'.join(new_lines)
-
-def _prepare_patched_inp(self, patched: str):
-    """在 INP 同级目录下建 results/ 子文件夹，写入 patched INP。"""
-
-    # ---- 1. 确定结果文件夹路径 ----
-    inp_dir = os.path.dirname(self.inp_file_path)
-    self._results_dir = os.path.join(inp_dir, 'results', datetime.datetime.now().strftime('%Y%m%d_%H%M%S'))
-    os.makedirs(self._results_dir, exist_ok=True)
-
-    # ---- 2. 写入 patched INP ----
-    inp_name = os.path.basename(self.inp_file_path).replace('.inp', '_patched.inp')
-    self._patched_inp_path = os.path.join(self._results_dir, inp_name)
-    with open(self._patched_inp_path, 'w', encoding='utf-8') as f:
-        f.write(patched)
-
-    return self._patched_inp_path
-
-def _build_swmm_model(self):
-    """
-    加载 .inp 文件并启动 SWMM 模拟。
-
-    此时 self.t（datetime）已被 Model 赋予正确的模拟起始时间。
-    end_time 造一个"保底值"（t + 100年），确保 SWMM 引擎不会提前终止。
-    真实停止由 Model 的 while current_time < t_end 循环控制。
-    """
-    # 0. 清理残留的 SWMM 引擎状态
-    # ============================================
-    if pyswmm.simulation._sim_state_instance.sim_is_instantiated:
-        print("⚠️ 检测到残留的 SWMM 会话，正在清理...")
-        pyswmm.simulation._sim_state_instance.sim_is_instantiated = False
-        
-    if self._swmm_initialized and self._swmm_sim is not None:
-        return
-
-    # ---- 1. 把 self.t（datetime）转化为 INP 格式 ----
-    start_date = self.t.strftime("%m/%d/%Y")
-    start_time = self.t.strftime("%H:%M:%S")
-
-    # ---- 2. 把 self.delta_t（秒）转化为 INP 格式（HH:MM:SS）----
-    hrs, rem = divmod(int(self.delta_t), 3600)
-    mins, secs = divmod(rem, 60)
-    report_step_str = f"{hrs:02d}:{mins:02d}:{secs:02d}"
     
-    hrs, rem = divmod(int(self.routing_step), 3600)
-    mins, secs = divmod(rem, 60)
-    routing_step_str = f"{hrs:02d}:{mins:02d}:{secs:02d}"
-
-    # # ---- 3. end_time：自造保底值（t + 100 年）----
-    # far_future = self.t + timedelta(days=365 * 100)
-    # end_date = far_future.strftime("%m/%d/%Y")
-    # end_time = far_future.strftime("%H:%M:%S")
-
-    # ---- 4. Patch INP ----
-    patched = self.patch_inp_file(
-        routing_step=routing_step_str,
-        report_step=report_step_str,
-        start_date=start_date,
-        start_time=start_time,
-        # end_date=end_date,
-        # end_time=end_time,
-    )
-    patched_path = self._prepare_patched_inp(patched)
-    
-    # ---- 5. 创建 Simulation 并启动 ----
-    self._swmm_sim = pyswmm.Simulation(patched_path)
-    self._swmm_sim.start()
-
-    # ---- 5.1 单位系统校验（从 patched INP 字符串里解析）----
-    match = re.search(r'^\s*FLOW_UNITS\s+(\S+)', patched, re.MULTILINE | re.IGNORECASE)
-    if match:
-        flow_units = match.group(1).upper()
-        if flow_units in {'CFS', 'GPM', 'MGD'}:
-            raise ValueError(
-                f"INP 模型使用了美制流量单位 {flow_units}，但本框架要求公制单位。\n"
-                "框架输入约定：rainfall=mm/h, inflow=m³/s, evaporation=mm/day\n"
-                "请将 INP 文件 [OPTIONS] 段的 FLOW_UNITS 改为 CMS 等公制单位。"
-            )
-    else:
-        # 没写 FLOW_UNITS 默认是 CFS，也拒绝
-        raise ValueError(
-            "INP 文件未显式指定 FLOW_UNITS（默认 CFS 美制），请添加 FLOW_UNITS 并设为公制（如 CMS）。"
-        )
-
-    # ---- 6. 从 patched INP 中提取 ID ----
-    # ---- 6.1 雨量计 ----
-    self._valid_gage_ids = set()
-    gages_match = re.search(
-        r'^\[RAINGAGES].*?(?=^\[|\Z)',   # ← \[ 和 $ 才是字面量方括号，段名要跟 INP 里一致
-        patched,
-        re.MULTILINE | re.DOTALL | re.IGNORECASE
-    )
+    gages_match = re.search(r'^\[RAINGAGES].*?(?=^\[|\Z)', content, re.MULTILINE | re.DOTALL | re.IGNORECASE)
     if gages_match:
         for line in gages_match.group(0).split('\n'):
             stripped = line.strip()
@@ -228,31 +58,10 @@ def _build_swmm_model(self):
                 continue
             parts = stripped.split()
             if parts:
-                self._valid_gage_ids.add(parts[0])    # parts = '1'
-
-    # ---- 6.2 节点（先全捞进来，再分 junction / outfall）----
-    self._valid_node_ids = set()
-    nodes_match = re.search(
-        r'^\[JUNCTIONS].*?(?=^\[|\Z)',   # ← \[ 和 $ 才是方括号
-        patched,
-        re.MULTILINE | re.DOTALL | re.IGNORECASE
-    )
-    if nodes_match:
-        for line in nodes_match.group(0).split('\n'):
-            stripped = line.strip()
-            if not stripped or stripped.startswith('[') or stripped.startswith(';'):
-                continue
-            parts = stripped.split()
-            if parts:
-                self._valid_node_ids.add(parts[0])
+                self._valid_gage_ids.add(parts[0])
     
-    # 还要捞 OUTFALLS 和 STORAGE 节点
-    for section in ['OUTFALLS', 'STORAGE']:
-        sec_match = re.search(
-            rf'^\[{section}].*?(?=^\[|\Z)',   # ← 同样修正
-            patched,
-            re.MULTILINE | re.DOTALL | re.IGNORECASE
-        )
+    for section in ['JUNCTIONS', 'OUTFALLS', 'STORAGE']:
+        sec_match = re.search(rf'^\[{section}].*?(?=^\[|\Z)', content, re.MULTILINE | re.DOTALL | re.IGNORECASE)
         if sec_match:
             for line in sec_match.group(0).split('\n'):
                 stripped = line.strip()
@@ -262,101 +71,233 @@ def _build_swmm_model(self):
                 if parts:
                     self._valid_node_ids.add(parts[0])
     
-    # 区分 junction (type=0) 和 outfall (type=1)
-    self._valid_junction_ids = set()
-    self._outfall_ids = []
-    
-    for node in pyswmm.Nodes(self._swmm_sim):
-        if node.nodeid not in self._valid_node_ids:
-            continue
-        if node.is_outfall():
-            self._outfall_ids.append(node.nodeid)
-        else:
-            self._valid_junction_ids.add(node.nodeid)
-    
-    # ---- 6.3 子汇水区 ----
-    self._valid_subcatch_ids = set()
-    subcatch_match = re.search(
-        r'^\[SUBCATCHMENTS].*?(?=^\[|\Z)',   # ← 同样修正
-        patched,
-        re.MULTILINE | re.DOTALL | re.IGNORECASE
-    )
-    if subcatch_match:
-        for line in subcatch_match.group(0).split('\n'):
+    outfall_match = re.search(r'^\[OUTFALLS].*?(?=^\[|\Z)', content, re.MULTILINE | re.DOTALL | re.IGNORECASE)
+    if outfall_match:
+        for line in outfall_match.group(0).split('\n'):
             stripped = line.strip()
             if not stripped or stripped.startswith('[') or stripped.startswith(';'):
                 continue
             parts = stripped.split()
             if parts:
-                self._valid_subcatch_ids.add(parts[0])
+                self._outfall_ids.append(parts[0])
     
-    # ---- 7. 从引擎获取实际步长 ----
-    if self.routing_step <= 0:
-        self.routing_step = 1  # 防止除零
+    if not self._outfall_ids:
+        raise ValueError(f"[{self._name}] INP 中未找到出水口")
 
-    # ---- 8. 重置 ----
-    self._prev_outfall_cumulative = 0.0
-    self._swmm_initialized = True
-
-def _compute_outfall(self):
-    """根据当前 SWMM 引擎状态，计算并写入 outputs。"""
-    try:
-        nodes = pyswmm.Nodes(self._swmm_sim)
-    except Exception:
-        return
-
-    # ===== 0. 本步长清零 =====
-    self.total_outflow_volume = 0.0
-
-    # ===== 1. 遍历出水口 =====
-    current_outfall_rate = 0.0 # [l/s]
-
-    for oid in (self._outfall_ids or []):
-        for node in nodes:
-            if node.nodeid == oid:
-                current_outfall_rate += node.total_inflow
-                break
-
-    # 核心修复：速率 × 步长 = 体积
-    self.total_outflow_volume = current_outfall_rate * self.delta_t  # L/s × s = L
-
-def _inject_rainfall(self):
-    """把 self.rainfall 字典逐雨量计注入 SWMM。
+def _prepare_patched_inp(self):
+    with open(self.inp_file_path, 'r') as f:
+        content = f.read()
     
-    先校验 gage_id 是否在 INP 中存在，不存在则抛出 KeyError。
-    空字典则跳过。
-    """
-    if not self.rainfall or self._swmm_sim is None:
-        return
-
-    invalid = set(self.rainfall.keys()) - self._valid_gage_ids
-    if invalid:
-        raise KeyError(
-            f"rainfall 中包含未在 INP 中定义的雨量计 ID: {sorted(invalid)}。"
-            f"有效 ID 列表: {sorted(self._valid_gage_ids)}"
-        )
-
-    for gage_id, val in self.rainfall.items():
-        self._swmm_sim._model.setGagePrecip(str(gage_id), float(val))
-
-def _inject_inflow(self):
-    """把 self.inflow 字典逐节点注入 SWMM。
-
-    先校验 node_id 是否在 INP 中存在，不存在则抛出 KeyError。
-    空字典则跳过；value <= 0 的条目也跳过（无意义注入）。
-    """
-    if not self.inflow or self._swmm_sim is None:
-        return
-
-    invalid = set(self.inflow.keys()) - self._valid_node_ids
-    if invalid:
-        raise KeyError(
-            f"inflow 中包含未在 INP 中定义的节点 ID: {sorted(invalid)}。"
-            f"有效节点 ID 列表: {sorted(self._valid_node_ids)}"
-        )
-
-    for node_id, val in self.inflow.items():
-        if float(val) <= 0:
+    start_time = self.t
+    start_date = start_time.strftime("%m/%d/%Y")
+    start_time_str = start_time.strftime("%H:%M:%S")
+    
+    if self._sim_end_time is None:
+        end_time = start_time + datetime.timedelta(days=365)
+    else:
+        end_time = self._sim_end_time
+    
+    end_date = end_time.strftime("%m/%d/%Y")
+    end_time_str = end_time.strftime("%H:%M:%S")
+    
+    hrs, rem = divmod(int(self.delta_t), 3600)
+    mins, secs = divmod(rem, 60)
+    report_step_str = f"{hrs:02d}:{mins:02d}:{secs:02d}"
+    
+    hrs, rem = divmod(int(self.routing_step), 3600)
+    mins, secs = divmod(rem, 60)
+    routing_step_str = f"{hrs:02d}:{mins:02d}:{secs:02d}"
+    
+    replacements = {
+        'START_DATE': start_date, 'START_TIME': start_time_str,
+        'END_DATE': end_date, 'END_TIME': end_time_str,
+        'ROUTING_STEP': routing_step_str, 'REPORT_STEP': report_step_str,
+        'REPORT_START_DATE': start_date, 'REPORT_START_TIME': start_time_str
+    }
+    
+    lines = content.split('\n')
+    in_options = False
+    new_lines = []
+    for line in lines:
+        stripped = line.strip().upper()
+        if stripped.startswith('[OPTIONS]'):
+            in_options = True
+            new_lines.append(line)
             continue
-        self._swmm_sim._model.setNodeInflow(str(node_id), float(val))
+        if in_options and stripped.startswith('[') and stripped != '[OPTIONS]':
+            in_options = False
+        if in_options:
+            replaced = False
+            for key, value in replacements.items():
+                if stripped.startswith(key.upper()):
+                    new_lines.append(f'{key:<20} {value}')
+                    replaced = True
+                    break
+            if not replaced:
+                new_lines.append(line)
+        else:
+            new_lines.append(line)
+    
+    patched = '\n'.join(new_lines)
+    
+    match = re.search(r'^\s*FLOW_UNITS\s+(\S+)', patched, re.MULTILINE | re.IGNORECASE)
+    if match and match.group(1).upper() in {'CFS', 'GPM', 'MGD'}:
+        raise ValueError(f"[{self._name}] INP 使用了美制单位，请改为 CMS")
+    
+    # 在 INP 同级目录下建 results/ 子文件夹
+    inp_dir = os.path.dirname(self.inp_file_path)
+    self._results_dir = os.path.join(inp_dir, 'results', datetime.datetime.now().strftime('%Y%m%d_%H%M%S'))
+    os.makedirs(self._results_dir, exist_ok=True)
+    
+    inp_name = os.path.basename(self.inp_file_path).replace('.inp', '_patched.inp')
+    self._patched_inp_path = os.path.join(self._results_dir, inp_name)
+    with open(self._patched_inp_path, 'w', encoding='utf-8') as f:
+        f.write(patched)
+    
+    return self._patched_inp_path
+
+def _start_subprocess(self, patched_path):
+    self._cmd_queue = mp.Queue()
+    self._res_queue = mp.Queue()
+    
+    self._process = mp.Process(
+        target=_swmm_subprocess_entry,
+        args=(__file__, patched_path, self._cmd_queue, self._res_queue,
+              self.t, self.delta_t, self.routing_step, self._outfall_ids),
+        name=f"SWMM-{self._name}"
+    )
+    self._process.start()
+    
+    ready = self._res_queue.get(timeout=60)
+    if ready.get('status') != 'ready':
+        self._process.terminate()
+        self._process = None
+        raise RuntimeError(f"[{self._name}] 子进程启动失败: {ready}")
+    
+    self._started = True
+    self._finished = False
+
+def _cleanup_subprocess(self):
+    if self._process is not None:
+        if self._process.is_alive():
+            try:
+                self._cmd_queue.put({'command': 'stop'})
+            except Exception as e:
+                print(f"  ⚠️ [{self._name}] 发送停止命令失败: {e}")
+            self._process.join(timeout=10)
+            if self._process.is_alive():
+                print(f"  ⚠️ [{self._name}] 子进程未响应，强制终止")
+                self._process.terminate()
+                self._process.join(timeout=5)
+                if self._process.is_alive():
+                    print(f"  ⚠️ [{self._name}] 强制终止失败，强制杀死")
+                    self._process.kill()
+                    self._process.join(timeout=2)
+        self._process = None
+        self._started = False
+
+def _swmm_subprocess_entry(module_file, patched_path, cmd_queue, res_queue,
+                            start_time, delta_t, routing_step, outfall_ids):
+    """在子进程中运行 SWMM 引擎"""
+    import sys
+    import os
+    import importlib.util
+    
+    # 手动导入 pyswmm_module，确保子进程能找到
+    spec = importlib.util.spec_from_file_location("pyswmm_module", module_file)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["pyswmm_module"] = module
+    spec.loader.exec_module(module)
+    
+    import pyswmm
+    import datetime as dt
+    import os
+    import shutil
+    
+    sim = None
+    results_dir = os.path.dirname(patched_path)
+    try:
+        if pyswmm.simulation._sim_state_instance.sim_is_instantiated:
+            pyswmm.simulation._sim_state_instance.sim_is_instantiated = False
+        
+        sim = pyswmm.Simulation(patched_path)
+        sim.start()
+        res_queue.put({'status': 'ready', 'start_time': sim.current_time, 'end_time': sim.end_time})
+        
+        last_report_time = sim.current_time
+        sim_ended = False
+        total_substeps = 0
+        
+        while not sim_ended:
+            cmd = cmd_queue.get()
+            
+            if cmd['command'] == 'stop':
+                break
+            
+            elif cmd['command'] == 'step':
+                for gage_id, val in cmd.get('rainfall', {}).items():
+                    sim._model.setGagePrecip(str(gage_id), float(val))
+                
+                for node_id, val in cmd.get('inflow', {}).items():
+                    if float(val) > 0:
+                        sim._model.setNodeInflow(str(node_id), float(val))
+                
+                next_report = min(sim.end_time, last_report_time + dt.timedelta(seconds=delta_t))
+                
+                step_error = False
+                substeps = 0
+                while sim.current_time < next_report:
+                    time_code = sim._model.swmm_step()
+                    substeps += 1
+                    if time_code < 0:
+                        step_error = True
+                        break
+                
+                total_substeps += substeps
+                end_reached = step_error or sim.current_time >= sim.end_time
+                
+                if end_reached:
+                    sim_ended = True
+                
+                outfall_flow = 0.0
+                if not step_error and outfall_ids:
+                    nodes = pyswmm.Nodes(sim)
+                    for oid in outfall_ids:
+                        for node in nodes:
+                            if node.nodeid == oid:
+                                outfall_flow += node.total_inflow
+                                break
+
+                res_queue.put({
+                    'status': 'ok' if not end_reached else 'finished',
+                    'outfall_flow': outfall_flow,
+                    'outfall_volume': outfall_flow * delta_t,
+                    'end_reached': end_reached,
+                    'substeps': substeps,
+                    'total_substeps': total_substeps,
+                    'current_time': sim.current_time
+                })
+                
+                last_report_time = sim.current_time
+        
+        if sim:
+            sim.close()
+            print(f"  [SubProcess] 引擎正常关闭，总子步: {total_substeps}")
+    
+    except Exception as e:
+        import traceback
+        print(f"  [SubProcess] 引擎异常: {e}")
+        if sim:
+            try:
+                sim.close()
+            except Exception as close_e:
+                print(f"  [SubProcess] 关闭引擎失败: {close_e}")
+        res_queue.put({'status': 'error', 'message': str(e), 'traceback': traceback.format_exc()})
+    finally:
+        # if results_dir and os.path.exists(results_dir):
+        #     try:
+        #         shutil.rmtree(results_dir)
+        #     except Exception as rm_e:
+        #         print(f"  [SubProcess] 清理结果目录失败: {rm_e}")
+        pass
 

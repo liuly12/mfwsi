@@ -1,10 +1,10 @@
 from core.iomanager import Request
-from typing import Tuple, Dict
+from typing import Tuple, Dict, List
 
 class Arc:
     """Arc"""
 
-    def __init__(self, from_node = 'Node', to_node = 'Node', ratios: {'attr_name': float} = {}): # ratios 一定是from_node的attr_name
+    def __init__(self, from_node = 'Node', to_node = 'Node', ratios: {'attr_name': float} = {}, exclude_requests_self_attr: List = []): # ratios 一定是from_node的attr_name
         if from_node._type == to_node._type and from_node.name == to_node.name:
             raise ValueError('Arc初始化失败，from_node与to_node是同一node {from_node._type, from_node.name}，请检查')
         self.from_node = from_node
@@ -13,6 +13,7 @@ class Arc:
         
         self._validate_ratios(ratios)
         self.ratios = ratios
+        self.exclude_requests_self_attr = exclude_requests_self_attr  # ← 新增
 
     def _validate_ratios(self, ratios: Dict):
         """验证ratios"""
@@ -34,6 +35,10 @@ class Arc:
         
     def deliever_request(self, request: 'Request'):
         """发送请求"""
+        # 过滤：跳过被排除的 request
+        if request.self_attr in self.exclude_requests_self_attr:
+            return
+        
         request = self.to_node.iomanager.handle_request(self.name, self.from_node._type, request)
         if self.name == 'lstm-to-river':
             print(request.t, 

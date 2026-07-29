@@ -1,145 +1,116 @@
 dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
   __class__: DependencyManager
   __module__: core.dependencymanager
-  registry:
-    constants:
-      init_params: {}
-      module_class: ''
-      module_path: core.constants
-    utilities:
-      init_params: {}
-      module_class: ''
-      module_path: core.utilities
-handler_templates:
-  input_reception:
-    attempted_seepage:
-      GW_MF6||handle_mf6_leakage:
-        __class__: HandlerTemplate
-        __module__: core.templates.iotemplate
-        accepted_info_type: dict
-        auxiliary_attrs:
-        - _name
+request_templates:
+  input_enquire: {}
+  output_order:
+    outflow:
+      RiverMuskingum||send_outflow:
+        request_name: send_outflow
+        request_type: output_order
+        self_attr: outflow
+        to_node_type: RiverMuskingum
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - inflow
+          - '*'
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
         dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
           __class__: DependencyManager
           __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        from_node_type: GW_MF6
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+handler_templates:
+  input_reception:
+    inflow:
+      '*||*':
+        handler_name: '*'
+        handler_type: input_reception
+        self_attr: inflow
         handler:
           __callable__: true
           module: lib.nodes.rivermuskingum.iomanager_template
-          qualname: handle_mf6_leakage
-        handler_name: handle_mf6_leakage
-        handler_type: input_reception
-        self_attr: attempted_seepage
-    inflow:
-      '*||*':
-        __class__: HandlerTemplate
-        __module__: core.templates.iotemplate
+          qualname: general_handler
+        from_node_type: '*'
         accepted_info_type: WaterParcel
         auxiliary_attrs: []
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            WaterParcel:
-              init_params: {}
-              module_class: WaterParcel
-              module_path: lib.nodes.waterparcel.waterparcel
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
         dependencies:
         - __python_tuple__: true
           items:
           - WaterParcel
           - lib.nodes.waterparcel.waterparcel
           - WaterParcel
-        from_node_type: '*'
-        handler:
-          __callable__: true
-          module: lib.nodes.rivermuskingum.iomanager_template
-          qualname: general_handler
-        handler_name: '*'
-        handler_type: input_reception
-        self_attr: inflow
-      GW_MF6||handle_mf6_baseflow:
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+            WaterParcel:
+              module_path: lib.nodes.waterparcel.waterparcel
+              module_class: WaterParcel
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
         __class__: HandlerTemplate
         __module__: core.templates.iotemplate
-        accepted_info_type: dict
-        auxiliary_attrs:
-        - _name
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        from_node_type: GW_MF6
+      PySWMM_Module||handle_pyswmm_total_outflow_volume_LPS:
+        handler_name: handle_pyswmm_total_outflow_volume_LPS
+        handler_type: input_reception
+        self_attr: inflow
         handler:
           __callable__: true
           module: lib.nodes.rivermuskingum.iomanager_template
-          qualname: handle_mf6_baseflow
-        handler_name: handle_mf6_baseflow
-        handler_type: input_reception
-        self_attr: inflow
-  output_residue: {}
-request_templates:
-  input_enquire: {}
-  output_order:
-    outflow:
-      RiverMuskingum||send_outflow:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_output_order_allocator
+          qualname: handle_pyswmm_total_outflow
+        from_node_type: PySWMM_Module
+        accepted_info_type: float
         auxiliary_attrs: []
-        collector:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
+        dependencies: []
         dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
           __class__: DependencyManager
           __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
-        request_name: send_outflow
-        request_type: output_order
-        self_attr: outflow
-        to_node_spec:
-          __python_tuple__: true
-          items:
-          - inflow
-          - '*'
-        to_node_type: RiverMuskingum
+        __class__: HandlerTemplate
+        __module__: core.templates.iotemplate
+  output_residue: {}

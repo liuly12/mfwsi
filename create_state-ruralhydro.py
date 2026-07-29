@@ -130,7 +130,7 @@ statetemplate.add_attr(attr_name = 'irrigation_efficiency', attr_type = 'paramet
 statetemplate.add_attr(attr_name = 'maximum_allowable_depletion_fraction', attr_type = 'parameters', attr_value = 0, attr_unit = '0-1', attr_doc = '管理者设定的允许耗竭比例（0~1），若指定 0.6，则耗竭到 TAW 的 60% 时触发灌溉（比 RAW 更激进/保守）；若为None，则不灌溉')
 
 statetemplate.add_attr(attr_name = 'canopy_interception_depth', attr_type = 'parameters', attr_value = 0.001, attr_unit = 'm', attr_doc = '截留深度')
-statetemplate.add_attr(attr_name = 'infiltration_capacity', attr_type = 'parameters', attr_value = 40, attr_unit = 'mm', attr_doc = '入渗能力，后续会自动转换为m3s')
+# statetemplate.add_attr(attr_name = 'infiltration_capacity', attr_type = 'parameters', attr_value = 40, attr_unit = 'mm', attr_doc = '入渗能力，后续会自动转换为m3s')
 statetemplate.add_attr(attr_name = 'surface_runoff_coefficient', attr_type = 'parameters', attr_value = 0.25, attr_unit = '0-1', attr_doc = '地表产流系数 = surface / effective_precipitation')
 statetemplate.add_attr(attr_name = 'percolation_coefficient', attr_type = 'parameters', attr_value = 0.1, attr_unit = '0-1', attr_doc = '地下产流系数 = percolation / (subsurface + percolation)')
 
@@ -307,7 +307,7 @@ rural_catchment = RuralHydro(
                 'storage': {'volume': 220},
             },
             'vegetation': {
-                'crop_stage_days': {'initial': (0, 60), 'development': (61, 180), 'mature': (181, 250), 'havest': (251, 290)},
+                'crop_stage_days': {'initial': (0, 60), 'development': (61, 180), 'mature': (181, 250), 'harvest': (251, 290)},
                 'max_crop_factors_per_stage': {'initial': 0.1, 'development': 1.05, 'mature': 1.07},
                 'et_depletion_factor': 0.58,
                 'rooting_depth': 2

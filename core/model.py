@@ -64,7 +64,7 @@ class Model:
             else:
                 print(f"警告：'{arc_name}' 不存在")
 
-    def connect_nodes_arcs(self):
+    def connect_nodes_arcs(self, draw_topology_graph = True):
         """连接nodes-arcs"""
         # 连接node-arc
         for arc_name, arc in self.arcs.items():
@@ -79,8 +79,9 @@ class Model:
             to_node.add_arcs([arc])
         
         # 绘制node-arc拓扑关系图
-        topologyvisualiser = TopologyVisualiser(self.nodes, self.arcs)
-        topologyvisualiser.draw_topology_graph()
+        if draw_topology_graph:
+            topologyvisualiser = TopologyVisualiser(self.nodes, self.arcs)
+            topologyvisualiser.draw_topology_graph()
         
         # 收集未连接的nodes发出警告
         self._check_unconnected_nodes()
@@ -192,19 +193,19 @@ class Model:
     
     def save_final_results(self):
         """标量 → Parquet，数组/字典 → JSON，两个文件走天下"""
-        
         parquet_records = []
-        json_payload = {}  # {node: {variable: {time_iso: value}}}
+        json_payload = {}
         
         for node_name, node in self.nodes.items():
-            for var_path, time_dict in node._results.items():
-                var_str = '.'.join(var_path) if isinstance(var_path, tuple) else str(var_path)
+            for var_str, time_dict in node._results.items():
+                # 跳过空字典
+                if not time_dict:
+                    continue
                 
                 # 取一个样本判断类型
                 sample = next(iter(time_dict.values()))
                 
                 if isinstance(sample, (np.ndarray, dict, list)):
-                    # 复杂类型 → JSON
                     slot = json_payload.setdefault(node_name, {}).setdefault(var_str, {})
                     for dt, val in time_dict.items():
                         key = dt.isoformat()
@@ -213,7 +214,6 @@ class Model:
                         else:
                             slot[key] = val
                 else:
-                    # 标量/字符串 → Parquet
                     for dt, val in time_dict.items():
                         parquet_records.append({
                             'node': node_name,
@@ -232,6 +232,45 @@ class Model:
         if json_payload:
             with open(json_file, 'w', encoding='utf-8') as f:
                 json.dump(json_payload, f, ensure_ascii=False, indent=2)
+        # parquet_records = []
+        # json_payload = {}  # {node: {variable: {time_iso: value}}}
+        
+        # for node_name, node in self.nodes.items():
+        #     for var_path, time_dict in node._results.items():
+        #         var_str = '.'.join(var_path) if isinstance(var_path, tuple) else str(var_path)
+                
+        #         # 取一个样本判断类型
+        #         sample = next(iter(time_dict.values()))
+                
+        #         if isinstance(sample, (np.ndarray, dict, list)):
+        #             # 复杂类型 → JSON
+        #             slot = json_payload.setdefault(node_name, {}).setdefault(var_str, {})
+        #             for dt, val in time_dict.items():
+        #                 key = dt.isoformat()
+        #                 if isinstance(val, np.ndarray):
+        #                     slot[key] = val.tolist()
+        #                 else:
+        #                     slot[key] = val
+        #         else:
+        #             # 标量/字符串 → Parquet
+        #             for dt, val in time_dict.items():
+        #                 parquet_records.append({
+        #                     'node': node_name,
+        #                     'variable': var_str,
+        #                     'time': dt,
+        #                     'value': val,
+        #                 })
+        
+        # # 写 Parquet
+        # parquet_file = f"simulation_results_{self.name}.parquet"
+        # if parquet_records:
+        #     pd.DataFrame(parquet_records).to_parquet(parquet_file, index=False)
+        
+        # # 写 JSON
+        # json_file = f"simulation_results_{self.name}.json"
+        # if json_payload:
+        #     with open(json_file, 'w', encoding='utf-8') as f:
+        #         json.dump(json_payload, f, ensure_ascii=False, indent=2)
         
         # 清内存
         self.results.clear()

@@ -14,6 +14,18 @@ def update_river_stage(attr_records, auxiliary_attrs):
 
     return new_riv_data
 
+def add_self_name_in(attr_record_value, auxiliary_attrs, arc_ratio = None):
+    info = {'name': auxiliary_attrs['_name'],
+            'lateralflow_in': attr_record_value
+            }
+    return info
+
+def add_self_name_out(attr_record_value, auxiliary_attrs, arc_ratio = None):
+    info = {'name': auxiliary_attrs['_name'],
+            'lateralflow_out': attr_record_value
+            }
+    return info
+
 def handle_ruralhydro_percolation(input_attr, request, auxiliary_attrs):
     cell_area = auxiliary_attrs['cell_area']
     

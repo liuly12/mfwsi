@@ -60,6 +60,10 @@ attrs:
       doc: 河道断面平均流速
       unit: m/s
       value: 0.0
+    datum:
+      doc: 底部平均高程
+      unit: m
+      value: 0
     depth:
       doc: 深度
       unit: m

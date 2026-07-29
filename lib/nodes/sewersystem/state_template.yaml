@@ -1,32 +1,26 @@
 attrs:
   inputs:
-    sanitary_inflow:
-      doc: 生活污水基流输入（合流制时使用，分流制时为0）
-      unit: m³
-      value:
-        _class: WaterParcel
-        init_config: {}
-    stormwater_inflow:
-      doc: 接收的地表径流（来自 ImperviousLand/PerviousLand）
+    inflow:
+      doc: 总入流（stormwater/wastewater 已由上层按比例混合）
       unit: m³
       value:
         _class: WaterParcel
         init_config: {}
   outputs:
-    cso_overflow:
-      doc: 合流制溢流/雨水溢流（超载时直接排河）
-      unit: m³
-      value:
-        _class: WaterParcel
-        init_config: {}
     leakage_to_groundwater:
-      doc: 管网渗漏损失（可汇入地下水模块）
+      doc: 管网渗漏损失（汇入地下水模块）
       unit: m³
       value:
         _class: WaterParcel
         init_config: {}
     outflow:
-      doc: 排向污水处理厂/下游河道的水量
+      doc: 受控出流（排向 WWTP 或河道）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    overflow:
+      doc: 超载溢流（CSO/雨水溢流，直接排河）
       unit: m³
       value:
         _class: WaterParcel
@@ -37,7 +31,7 @@ attrs:
       unit: (0~1)
       value: 0.0
     max_outflow_rate:
-      doc: 下游最大排放/处理能力（污水处理厂处理上限 或 排河口过流能力）
+      doc: 下游最大排放能力（WWTP处理上限 或 排河口过流能力）
       unit: m³/day
       value: 43200
     total_storage_capacity:

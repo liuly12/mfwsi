@@ -28,11 +28,14 @@ class ImperviousLand(LandUnit):
         self._defined_states["static"].append("depression_storage")
         setattr(self, "depression_storage", None)
 
+        # - - 地表洼蓄/积水量
         # NEW PARAMETERS ATTRIBUTES
         self.depression_storage_depth = kwargs.get("depression_storage_depth", 0.002)
 
+        # m - 洼蓄深度容量，典型值 1.5~3 mm，不透水地表取低值
         self.evaporation_reduction_factor = kwargs.get("evaporation_reduction_factor", 0.5)
 
+        # (0~1) - 地表蒸发折减系数，不透水地表蒸发能力弱于水面蒸发
         # 初始化方法分类容器
         # 合并父类方法与新配置方法列表
         self._behaviours["run_behaviours"].extend([behaviour_name for behaviour_name in ['calculate_potential_et', 'assign_runoffs'] if behaviour_name not in self._behaviours["run_behaviours"]])

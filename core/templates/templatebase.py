@@ -266,7 +266,7 @@ class TemplateBase:
         state = _convert_tuple_keys(state)
     
         with open(filename, 'w', encoding='utf-8') as f:
-            yaml.dump(state, f, allow_unicode=True, default_flow_style=False)
+            yaml.dump(state, f, allow_unicode=True, default_flow_style=False, sort_keys=False)
 
     # --------------------------------- 加载
     def load_from_yaml(self, filename: str):

@@ -1,99 +1,90 @@
 dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
   __class__: DependencyManager
   __module__: core.dependencymanager
-  registry:
-    constants:
-      init_params: {}
-      module_class: ''
-      module_path: core.constants
-    utilities:
-      init_params: {}
-      module_class: ''
-      module_path: core.utilities
-handler_templates:
-  input_reception: {}
-  output_residue: {}
 request_templates:
   input_enquire:
     rainfall:
       DataStorage||enquire_rainfall:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_input_enquire_allocator
-        auxiliary_attrs:
-        - _valid_gage_ids
-        - t
-        collector:
-          __callable__: true
-          module: lib.nodes.pyswmm_module.iomanager_template
-          qualname: transform_rainfall
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            np:
-              init_params: {}
-              module_class: ''
-              module_path: numpy
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies:
-        - __python_tuple__: true
-          items:
-          - np
-          - numpy
-        distribute_mode: sequential
         request_name: enquire_rainfall
         request_type: input_enquire
         self_attr: rainfall
+        to_node_type: DataStorage
         to_node_spec:
           __python_tuple__: true
           items:
           - rainfall
-        to_node_type: DataStorage
-  output_order:
-    total_outflow_volume:
-      RoutingTank||send_sewage_discharge:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
+        distribute_mode: sequential
         allocator:
           __callable__: true
           module: core.templates.iotemplate
-          qualname: RequestTemplate.default_output_order_allocator
-        auxiliary_attrs: []
+          qualname: RequestTemplate.default_input_enquire_allocator
         collector:
           __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
+          module: lib.nodes.pyswmm_module.iomanager_template
+          qualname: transform_rainfall
+        auxiliary_attrs:
+        - _valid_gage_ids
+        dependencies: []
         dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
           __class__: DependencyManager
           __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+  output_order:
+    total_outflow_volume:
+      RiverMuskingum||send_sewage_discharge:
         request_name: send_sewage_discharge
         request_type: output_order
         self_attr: total_outflow_volume
+        to_node_type: RiverMuskingum
         to_node_spec:
           __python_tuple__: true
           items:
           - inflow
           - handle_pyswmm_total_outflow_volume_LPS
-        to_node_type: RoutingTank
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+handler_templates:
+  input_reception: {}
+  output_residue: {}

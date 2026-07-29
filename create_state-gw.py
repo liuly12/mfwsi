@@ -116,6 +116,18 @@ statetemplate.add_attr(
     attr_name='leakage', attr_type='outputs',
     attr_value=None, attr_unit='m³', attr_doc='当前步渗漏总量 (每个河流边界向其的排泄)'
 )
+statetemplate.add_attr(
+    attr_name='lateralflow_in', attr_type='outputs',
+    attr_value=None, attr_unit='m³', attr_doc='当前步基流总量 (向每个河流边界的排泄)'
+)
+statetemplate.add_attr(
+    attr_name='lateralflow_out', attr_type='outputs',
+    attr_value=None, attr_unit='m³', attr_doc='当前步横向流出总量 (每个地下水边界向其的排泄)'
+)
+statetemplate.add_attr(
+    attr_name='adjacent_boundary_cells', attr_type='parameters',
+    attr_value={}, attr_unit='-', attr_doc='地下水边界与cells的对应关系'
+)
 
 def _extract_gwf_name(self):
     """从nam文件中提取name"""
@@ -413,7 +425,166 @@ def _sync_boundaries(self):
         if data is None or len(data) == 0:
             continue
 
+        # 解析 TS 名称 → 数值
+        data = self._resolve_ts_in_data(pkg_name, data)
+
         self._set_list_bc(ml, pkg_name, data)
+
+# def _sync_boundaries(self):
+#     """
+#     将 self 中的边界数据同步到 modflowapi 模型中。
+
+#     各数据属性期望格式（统一为 list of tuples）：
+#       self.rch_data  : list of ((lay, row, col), recharge_rate)
+#       self.wel_data  : list of ((lay, row, col), q)
+#       self.ghb_data  : list of ((lay, row, col), bhead, cond)
+#       self.riv_data  : list of ((lay, row, col), stage, cond, rbot)
+#       self.drn_data  : list of ((lay, row, col), elev, cond)
+#       self.chd_data  : list of ((lay, row, col), head)
+#     """
+#     if self._engine is None or not hasattr(self, '_ml') or self._ml is None:
+#         return
+
+#     ml = self._ml
+
+#     boundary_map = [
+#         ('rch', 'rch_data'),
+#         ('wel', 'wel_data'),
+#         ('ghb', 'ghb_data'),
+#         ('riv', 'riv_data'),
+#         ('drn', 'drn_data'),
+#         ('chd', 'chd_data'),
+#     ]
+
+#     for pkg_name, attr in boundary_map:
+#         if not hasattr(ml, f'{pkg_name}_0'):
+#             continue
+
+#         data = getattr(self, attr, None)
+#         if data is None or len(data) == 0:
+#             continue
+
+#         self._set_list_bc(ml, pkg_name, data)
+
+# def _resolve_ts_in_data(self, pkg_name, data):
+#     """把 data 中的 TS 名称替换为当前时间步的数值"""
+#     if pkg_name not in ('wel', 'ghb'):
+#         return data
+    
+#     ts_data = getattr(self, '_ts_cache', None)
+#     if ts_data is None:
+#         ts_data = {}
+#         # 遍历所有带 TS 的包
+#         for pkg_type in ['wel', 'ghb']:
+#             pkg = self._flopy_gwf.get_package(pkg_type)
+#             if pkg is None or not hasattr(pkg, 'ts'):
+#                 continue
+            
+#             ts_spd = pkg.ts.timeseries.array
+#             ts_namerec = pkg.ts.time_series_namerecord.array
+            
+#             ts_names = []
+#             for name in ts_namerec.dtype.names:
+#                 ts_names.append(str(ts_namerec[0][name]).strip())
+            
+#             array_cols = [c for c in ts_spd.dtype.names if c != 'ts_time']
+#             for row in ts_spd:
+#                 t = float(row['ts_time'])
+#                 for col, name in zip(array_cols, ts_names):
+#                     if name not in ts_data:
+#                         ts_data[name] = []
+#                     ts_data[name].append((t, float(row[col])))
+        
+#         for name in ts_data:
+#             ts_data[name].sort(key=lambda x: x[0])
+#         self._ts_cache = ts_data
+    
+#     current_time = self._step_count * (self.delta_t / 86400)
+    
+#     resolved = []
+#     for item in data:
+#         q_val = item[1]
+#         if isinstance(q_val, (str, np.str_)):
+#             ts_name = str(q_val)
+#             if ts_name in ts_data and ts_data[ts_name]:
+#                 times_values = ts_data[ts_name]
+#                 if current_time <= times_values[0][0]:
+#                     actual_q = times_values[0][1]
+#                 elif current_time >= times_values[-1][0]:
+#                     actual_q = times_values[-1][1]
+#                 else:
+#                     for i in range(len(times_values) - 1):
+#                         if times_values[i][0] <= current_time <= times_values[i+1][0]:
+#                             actual_q = times_values[i][1]
+#                             break
+#                 resolved.append((item[0], actual_q) + item[2:])
+#             else:
+#                 resolved.append(item)
+#         else:
+#             resolved.append(item)
+#     return resolved
+def _resolve_ts_in_data(self, pkg_name, data):
+    """把 data 中的 TS 名称替换为当前时间步的数值"""
+    if pkg_name not in ('wel', 'ghb', 'chd'):
+        return data
+    
+    ts_data = getattr(self, '_ts_cache', None)
+    if ts_data is None:
+        ts_data = {}
+        for pkg_type in ['wel', 'ghb', 'chd']:
+            try:
+                pkg = self._flopy_gwf.get_package(pkg_type)
+                if pkg is None:
+                    continue
+                ts_pkg = getattr(pkg, 'ts', None)
+                if ts_pkg is None or not hasattr(ts_pkg, 'timeseries'):
+                    continue
+                
+                ts_spd = ts_pkg.timeseries.array
+                ts_namerec = ts_pkg.time_series_namerecord.array
+                
+                ts_names = []
+                for name in ts_namerec.dtype.names:
+                    ts_names.append(str(ts_namerec[0][name]).strip())
+                
+                array_cols = [c for c in ts_spd.dtype.names if c != 'ts_time']
+                for row in ts_spd:
+                    t = float(row['ts_time'])
+                    for col, name in zip(array_cols, ts_names):
+                        if name not in ts_data:
+                            ts_data[name] = []
+                        ts_data[name].append((t, float(row[col])))
+            except AttributeError:
+                continue
+        
+        for name in ts_data:
+            ts_data[name].sort(key=lambda x: x[0])
+        self._ts_cache = ts_data
+    
+    current_time = self._step_count * (self.delta_t / 86400)
+    
+    resolved = []
+    for item in data:
+        q_val = item[1]
+        if isinstance(q_val, (str, np.str_)):
+            ts_name = str(q_val)
+            if ts_name in ts_data and ts_data[ts_name]:
+                times_values = ts_data[ts_name]
+                if current_time <= times_values[0][0]:
+                    actual_q = times_values[0][1]
+                elif current_time >= times_values[-1][0]:
+                    actual_q = times_values[-1][1]
+                else:
+                    for i in range(len(times_values) - 1):
+                        if times_values[i][0] <= current_time <= times_values[i+1][0]:
+                            actual_q = times_values[i][1]
+                            break
+                resolved.append((item[0], actual_q) + item[2:])
+            else:
+                resolved.append(item)
+        else:
+            resolved.append(item)
+    return resolved
 
 def _cache_boundaries_from_model(self):
     """从 modflowapi 读取 SPD，缓存为 list of tuples"""
@@ -431,6 +602,13 @@ def _cache_boundaries_from_model(self):
         ('chd', 'chd_data'),
     ]
 
+    def is_number(s):
+        try:
+            float(s)
+            return True
+        except (ValueError, TypeError):
+            return False
+
     for pkg_name, attr in boundary_map:
         pkg_key = f'{pkg_name}_0'
         if not hasattr(ml, pkg_key):
@@ -440,37 +618,77 @@ def _cache_boundaries_from_model(self):
         if not hasattr(pkg, 'stress_period_data'):
             continue
 
-        spd = pkg.stress_period_data  # recarray
+        spd = pkg.stress_period_data
 
         if not isinstance(spd, np.ndarray) or spd.dtype.names is None:
             continue
 
-        # ✅ API 返回的字段（无 boundname），直接缓存
         fields = spd.dtype.names
         n = len(spd)
         data = []
         for i in range(n):
             row = tuple(
                 tuple(spd[f][i]) if f in ('cellid', 'nodelist')
-                else float(spd[f][i])
+                else float(spd[f][i]) if is_number(spd[f][i])
+                else str(spd[f][i])
                 for f in fields
             )
             data.append(row)
         setattr(self, attr, data)
+# def _cache_boundaries_from_model(self):
+#     """从 modflowapi 读取 SPD，缓存为 list of tuples"""
+#     if self._engine is None or not hasattr(self, '_ml') or self._ml is None:
+#         return
 
-    # ✅ 注意：API 不返回 boundname，所以这里不更新 boundname
-    # 首次 enquire 时用的是 _cache_static_boundaries_from_flopy 的数据（含 boundname）
-    # 后续 _cache_boundaries_from_model 只更新数值，boundname 保持不变
+#     ml = self._ml
 
+#     boundary_map = [
+#         ('rch', 'rch_data'),
+#         ('wel', 'wel_data'),
+#         ('ghb', 'ghb_data'),
+#         ('riv', 'riv_data'),
+#         ('drn', 'drn_data'),
+#         ('chd', 'chd_data'),
+#     ]
+
+#     for pkg_name, attr in boundary_map:
+#         pkg_key = f'{pkg_name}_0'
+#         if not hasattr(ml, pkg_key):
+#             continue
+
+#         pkg = getattr(ml, pkg_key)
+#         if not hasattr(pkg, 'stress_period_data'):
+#             continue
+
+#         spd = pkg.stress_period_data  # recarray
+
+#         if not isinstance(spd, np.ndarray) or spd.dtype.names is None:
+#             continue
+
+#         # ✅ API 返回的字段（无 boundname），直接缓存
+#         fields = spd.dtype.names
+#         n = len(spd)
+#         data = []
+#         for i in range(n):
+#             row = tuple(
+#                 tuple(spd[f][i]) if f in ('cellid', 'nodelist')
+#                 else float(spd[f][i])
+#                 for f in fields
+#             )
+#             data.append(row)
+#         setattr(self, attr, data)
+
+#     # ✅ 注意：API 不返回 boundname，所以这里不更新 boundname
+#     # 首次 enquire 时用的是 _cache_static_boundaries_from_flopy 的数据（含 boundname）
+#     # 后续 _cache_boundaries_from_model 只更新数值，boundname 保持不变
 
 def _cache_static_boundaries_from_flopy(self):
-    """从 flopy 读取初始 SPD，缓存为 list of tuples（含 boundname/auxiliary）"""
+    """从 flopy 读取初始 SPD，缓存为 list of tuples（含 boundname/auxiliary/TS名称）"""
     gwf = self._flopy_gwf
 
     mg = gwf.modelgrid
     self.cell_area = mg.delr * mg.delc[:, np.newaxis]
 
-    # ✅ 通用的 fields 映射：用 None 表示自动读取所有字段
     boundary_specs = [
         ('rch', 'rch_data', None),
         ('wel', 'wel_data', None),
@@ -479,6 +697,13 @@ def _cache_static_boundaries_from_flopy(self):
         ('drn', 'drn_data', None),
         ('chd', 'chd_data', None),
     ]
+
+    def is_number(s):
+        try:
+            float(s)
+            return True
+        except (ValueError, TypeError):
+            return False
 
     for pkg_name, attr, _ in boundary_specs:
         pkg = gwf.get_package(pkg_name)
@@ -497,7 +722,6 @@ def _cache_static_boundaries_from_flopy(self):
         if not isinstance(spd0, np.ndarray) or spd0.dtype.names is None:
             continue
 
-        # ✅ 读取所有字段（含 boundname/auxiliary）
         fields = spd0.dtype.names
         n = len(spd0)
         data = []
@@ -505,12 +729,61 @@ def _cache_static_boundaries_from_flopy(self):
             row = tuple(
                 tuple(spd0[f][i]) if f == 'cellid'
                 else str(spd0[f][i]) if f in ('boundname', 'aux', 'land_name')
-                else float(spd0[f][i])
+                else float(spd0[f][i]) if is_number(spd0[f][i])
+                else str(spd0[f][i])  # TS 名称保留为字符串
                 for f in fields
             )
             data.append(row)
 
         setattr(self, attr, data)
+# def _cache_static_boundaries_from_flopy(self):
+#     """从 flopy 读取初始 SPD，缓存为 list of tuples（含 boundname/auxiliary）"""
+#     gwf = self._flopy_gwf
+
+#     mg = gwf.modelgrid
+#     self.cell_area = mg.delr * mg.delc[:, np.newaxis]
+
+#     # ✅ 通用的 fields 映射：用 None 表示自动读取所有字段
+#     boundary_specs = [
+#         ('rch', 'rch_data', None),
+#         ('wel', 'wel_data', None),
+#         ('ghb', 'ghb_data', None),
+#         ('riv', 'riv_data', None),
+#         ('drn', 'drn_data', None),
+#         ('chd', 'chd_data', None),
+#     ]
+
+#     for pkg_name, attr, _ in boundary_specs:
+#         pkg = gwf.get_package(pkg_name)
+#         if pkg is None:
+#             continue
+
+#         spd = pkg.stress_period_data.array
+
+#         if isinstance(spd, dict):
+#             spd0 = spd[0] if 0 in spd else next(iter(spd.values()))
+#         elif isinstance(spd, list):
+#             spd0 = spd[0]
+#         else:
+#             spd0 = spd
+
+#         if not isinstance(spd0, np.ndarray) or spd0.dtype.names is None:
+#             continue
+
+#         # ✅ 读取所有字段（含 boundname/auxiliary）
+#         fields = spd0.dtype.names
+#         n = len(spd0)
+#         data = []
+#         for i in range(n):
+#             row = tuple(
+#                 tuple(spd0[f][i]) if f == 'cellid'
+#                 else str(spd0[f][i]) if f in ('boundname', 'aux', 'land_name')
+#                 else float(spd0[f][i])
+#                 for f in fields
+#             )
+#             data.append(row)
+
+#         setattr(self, attr, data)
 
 def _set_list_bc(self, ml, pkg_name, data):
     pkg = getattr(ml, f'{pkg_name}_0', None)
@@ -519,33 +792,52 @@ def _set_list_bc(self, ml, pkg_name, data):
 
     spd = pkg.stress_period_data
     
-    # ✅ 正确获取 dtype
     if hasattr(spd, 'dtype'):
         dtype = spd.dtype
     elif hasattr(spd, '_dtype'):
         dtype = spd._dtype
     else:
-        # 从 data 推断
         return
 
-    # ✅ 如果 dtype 是 list，转为 numpy dtype
     if isinstance(dtype, list):
         dtype = np.dtype(dtype)
-    
-    n_fields = len(dtype.names)
-    records = []
-    for item in data:
-        if isinstance(item[0], tuple):
-            cellid = item[0]
-            rest = item[1:]
-        else:
-            cellid = tuple(item[:3])
-            rest = item[3:]
 
-        record = (cellid,) + tuple(rest[:n_fields-1])
-        records.append(record)
-
+    records = [tuple(item[:len(dtype.names)]) for item in data]
     pkg.stress_period_data = np.rec.array(records, dtype=dtype)
+# def _set_list_bc(self, ml, pkg_name, data):
+#     pkg = getattr(ml, f'{pkg_name}_0', None)
+#     if pkg is None:
+#         return
+
+#     spd = pkg.stress_period_data
+    
+#     # ✅ 正确获取 dtype
+#     if hasattr(spd, 'dtype'):
+#         dtype = spd.dtype
+#     elif hasattr(spd, '_dtype'):
+#         dtype = spd._dtype
+#     else:
+#         # 从 data 推断
+#         return
+
+#     # ✅ 如果 dtype 是 list，转为 numpy dtype
+#     if isinstance(dtype, list):
+#         dtype = np.dtype(dtype)
+    
+#     n_fields = len(dtype.names)
+#     records = []
+#     for item in data:
+#         if isinstance(item[0], tuple):
+#             cellid = item[0]
+#             rest = item[1:]
+#         else:
+#             cellid = tuple(item[:3])
+#             rest = item[3:]
+
+#         record = (cellid,) + tuple(rest[:n_fields-1])
+#         records.append(record)
+
+#     pkg.stress_period_data = np.rec.array(records, dtype=dtype)
 # ═══════════════════════════════════════════════════════════
 #  运行
 # ═══════════════════════════════════════════════════════════
@@ -597,6 +889,7 @@ def run_transient_step(self):
     self._last_head = head
     self.head = head.copy()
     self.baseflow, self.leakage = self._compute_baseflow_leakage()
+    self.lateralflow_in, self.lateralflow_out = self._compute_lateral_flows()
     self._step_count += 1
     
     self._cache_boundaries_from_model() # 更新本步边界条件供外界查询交互
@@ -630,12 +923,45 @@ def _compute_baseflow_leakage(self):
             baseflow[name] = 0.0
             leakage[name] = 0.0
         if q < 0:
-            baseflow[name] += -q         # 流出河流 → baseflow，累加
+            baseflow[name] += -q         # 自河流流出 → baseflow，累加
         else:
-            leakage[name] += q           # 流入河流 → leakage，累加
+            leakage[name] += q           # 自河流流入 → leakage，累加
 
     return baseflow, leakage
 
+def _compute_lateral_flows(self):
+    ghb_pkg = getattr(self._ml, 'ghb_0', None)
+    if ghb_pkg is None:
+        return {}, {}
+
+    simvals = np.asarray(
+        self._engine.get_value(f'{self._gwf_name}/GHB_0/SIMVALS')
+    )
+
+    ghb_pkg_flopy = self._flopy_gwf.get_package('ghb')
+    spd = ghb_pkg_flopy.stress_period_data.array
+    spd0 = spd[0] if isinstance(spd, (list, dict)) else spd
+    cellids = spd0['cellid']
+
+    # 先建立 row,col → simval 索引
+    flux_by_cell = {(cellid[1], cellid[2]): simvals[i] for i, cellid in enumerate(cellids)}
+
+    lateral_flow_in = {}
+    lateral_flow_out = {}
+    
+    for gw_name in self.adjacent_boundary_cells:
+        lateral_flow_in[gw_name] = 0.0
+        lateral_flow_out[gw_name] = 0.0
+    
+    for gw_name, cells in self.adjacent_boundary_cells.items():
+        for r, c in cells:
+            q = flux_by_cell.get((r, c), 0.0)
+            if q < 0:
+                lateral_flow_out[gw_name] += -q # 流出
+            else:
+                lateral_flow_in[gw_name] += q # 流入
+
+    return lateral_flow_in, lateral_flow_out
 # ═══════════════════════════════════════════════════════════
 #  清理
 # ═══════════════════════════════════════════════════════════
@@ -660,7 +986,7 @@ statetemplate.add_behaviours(behaviour_type='initialise_behaviours',
 statetemplate.add_behaviours(behaviour_type='run_behaviours',
                               behaviours=[run_transient_step])
 statetemplate.add_behaviours(behaviour_type='auxiliary_behaviours',
-                              behaviours=[_to_2d, _ensure_flopy_loaded, _ensure_mf6_engine, _validate_transient_stress_period, _patch_nstp_in_workspace, _sync_boundaries, _cache_boundaries_from_model, _cache_static_boundaries_from_flopy, _set_list_bc, _solve_steady_core, _compute_baseflow_leakage, run_steady, _cleanup])
+                              behaviours=[_to_2d, _ensure_flopy_loaded, _ensure_mf6_engine, _validate_transient_stress_period, _patch_nstp_in_workspace, _sync_boundaries, _cache_boundaries_from_model, _cache_static_boundaries_from_flopy, _set_list_bc, _resolve_ts_in_data, _solve_steady_core, _compute_baseflow_leakage, _compute_lateral_flows, run_steady, _cleanup])
 
 statetemplate.dep_manager.register('np', 'numpy')
 statetemplate.dep_manager.register('os', 'os')

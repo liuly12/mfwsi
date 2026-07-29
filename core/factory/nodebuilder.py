@@ -149,11 +149,11 @@ class NodeBuilder:
                 # 保存结果
                 self.save_results()
 
-                # 重置self.iomanager输入输出记录
-                self.iomanager.IO_reset()
-
                 # 更新时间 - 在各自state里
                 self.state.t += timedelta(seconds = self.state.delta_t)
+                
+                # 重置self.iomanager输入输出记录
+                self.iomanager.IO_reset()
             
             # ------------------------------ 信息传递
             def add_arcs(self, arcs: List[Arc]):
@@ -216,37 +216,41 @@ class NodeBuilder:
                     
                         # 检查差值是否能整除delta_t与save_n_t的乘积
                         if abs(time_diff % (self.state.delta_t * save_n_t)) < 1e-9:
-                            # 根据路径获取嵌套属性值
-                            value = self.state
+                            value = None
+                            error_msgs = []
+                            
+                            # 尝试1: 从 state 获取
                             try:
-                                for attr in attr_path:
-                                    value = getattr(value, attr)
-                            except AttributeError:
-                                value = None
-
-                            # 保存到结果记录
+                                value = eval(f"self.state.{attr_path}")
+                            except Exception as e:
+                                error_msgs.append(f"self.state.{attr_path}: {type(e).__name__}: {e}")
+                            
+                            # 尝试2: 如果 state 中没有，尝试全局获取
+                            if value is None:
+                                try:
+                                    value = eval(f"{attr_path}")
+                                    # 验证获取的值不是字符串本身
+                                    if isinstance(value, str) and value == attr_path.strip():
+                                        raise ValueError(f"eval 返回了字符串本身，'{attr_path}' 未定义为变量")
+                                except Exception as e:
+                                    error_msgs.append(f"全局 '{attr_path}': {type(e).__name__}: {e}")
+                            
+                            # 如果都失败了，抛出详细错误
+                            if value is None and error_msgs:
+                                raise RuntimeError(
+                                    f"【结果保存失败】'{attr_path}' 获取失败:\n" + 
+                                    "\n".join(f"  {msg}" for msg in error_msgs)
+                                )
+                            
+                            # 保存结果
                             if value is not None:
                                 self._results[attr_path][self.state.t] = value
         
-            def _add_save_config(self, save_config: Dict[str | tuple, tuple]):
+            def _add_save_config(self, save_config: Dict[str, tuple]):
                 """添加保存配置"""
-                for attr_name, save_setting in save_config.items():
-                    # 统一转为元组形式
-                    if isinstance(attr_name, str):
-                        attr_path = (attr_name,)
-                    else:
-                        attr_path = tuple(attr_name)
-                    
-                    # 验证路径是否存在（从 self.state 开始检查，与原逻辑一致）
-                    obj = self.state
-                    try:
-                        for attr in attr_path:
-                            obj = getattr(obj, attr)
-                    except AttributeError:
-                        raise ValueError(f"属性路径 '{attr_path}' 不存在于State中")
-                    
-                    self._save_config[attr_path] = save_setting
-                    self._results[attr_path] = {}
+                for expr, save_setting in save_config.items():
+                    self._save_config[expr] = save_setting
+                    self._results[expr] = {}
 
             def get_results(self) -> Dict:
                 """获取保存的结果"""

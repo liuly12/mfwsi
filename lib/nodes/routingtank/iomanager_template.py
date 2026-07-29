@@ -10,6 +10,6 @@ def general_handler(input_attr, request, auxiliary_attrs):
     return input_attr, request
 
 def handle_pyswmm_total_outflow(input_attr, request, auxiliary_attrs):
-    input_attr.volume += request.info / constants.M3_TO_L # [m3] 不考虑capacity
+    input_attr.volume += request.info # [m3] 不考虑capacity
     return input_attr, request
 

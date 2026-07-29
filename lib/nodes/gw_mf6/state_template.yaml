@@ -29,6 +29,14 @@ attrs:
       doc: 当前步基流总量 (向每个河流边界的排泄)
       unit: m³
       value: null
+    lateralflow_in:
+      doc: 当前步基流总量 (向每个河流边界的排泄)
+      unit: m³
+      value: null
+    lateralflow_out:
+      doc: 当前步横向流出总量 (每个地下水边界向其的排泄)
+      unit: m³
+      value: null
     leakage:
       doc: 当前步渗漏总量 (每个河流边界向其的排泄)
       unit: m³
@@ -42,6 +50,10 @@ attrs:
       doc: libmf6 动态库路径（必须）
       unit: '-'
       value: null
+    adjacent_boundary_cells:
+      doc: 地下水边界与cells的对应关系
+      unit: '-'
+      value: {}
     cell_area:
       doc: 网格面积[nrow * ncol]
       unit: m2
@@ -128,10 +140,16 @@ behaviours:
     qualname: _set_list_bc
   - __callable__: true
     module: lib.nodes.gw_mf6.state_template
+    qualname: _resolve_ts_in_data
+  - __callable__: true
+    module: lib.nodes.gw_mf6.state_template
     qualname: _solve_steady_core
   - __callable__: true
     module: lib.nodes.gw_mf6.state_template
     qualname: _compute_baseflow_leakage
+  - __callable__: true
+    module: lib.nodes.gw_mf6.state_template
+    qualname: _compute_lateral_flows
   - __callable__: true
     module: lib.nodes.gw_mf6.state_template
     qualname: run_steady

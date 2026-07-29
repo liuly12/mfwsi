@@ -116,6 +116,80 @@ request_templates:
           - inflow
           - handle_mf6_baseflow
         to_node_type: RiverMuskingum
+    lateralflow_in:
+      GroundwaterTank||send_lateralflow_in:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: add_self_name_in
+        auxiliary_attrs:
+        - _name
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: send_lateralflow_in
+        request_type: output_order
+        self_attr: lateralflow_in
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - well_fluxes
+          - handle_gwmf6_lateralflow_in
+        to_node_type: GroundwaterTank
+    lateralflow_out:
+      GroundwaterTank||send_lateralflow_out:
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+        allocator:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: add_self_name_out
+        auxiliary_attrs:
+        - _name
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        dep_manager:
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+          registry:
+            constants:
+              init_params: {}
+              module_class: ''
+              module_path: core.constants
+            utilities:
+              init_params: {}
+              module_class: ''
+              module_path: core.utilities
+        dependencies: []
+        distribute_mode: sequential
+        request_name: send_lateralflow_out
+        request_type: output_order
+        self_attr: lateralflow_out
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - external_inflows
+          - handle_gwmf6_lateralflow_out
+        to_node_type: GroundwaterTank
     leakage:
       RiverMuskingum||acquire_leakage:
         __class__: RequestTemplate

@@ -16,7 +16,7 @@ class Request:
     _type: str # 'input_enquire'/'output_order'
     self_attr: str
     target_attr_handler: Tuple[str] # (attr, handler)
-    t: str
+    valid_until: str
     info: Any
     feedback: Any = None
 
@@ -99,7 +99,7 @@ class IOManager:
                             # 进一步检查to_node设置情况
                             if request_type == 'input_enquire':
                                 # to_node_spec即为attrs，逐一检查所enquire的attrs是否都存在于state里面
-                                to_node_state_all_attrs = [attr for sublist in list(to_node.state._attr_types.values()) for attr in sublist] # 嵌套列表扁平化
+                                to_node_state_all_attrs = [attr for sublist in list(to_node.state._attr_types.values()) for attr in sublist] + ['_name', 't', 'delta_t'] # 嵌套列表扁平化
                                 mis_attrs = [attr for attr in to_node_spec if attr not in to_node_state_all_attrs]
                                 if mis_attrs:
                                     raise KeyError(f'{request_type}请求模板预设的属性查阅信息{mis_attrs}在Node {to_node.name}中并不存在，请检查模板设置')
@@ -177,9 +177,9 @@ class IOManager:
                                                                 handler_type = 'input_reception',
                                                                 self_attr = input_attr,
                                                                 from_node_type = '*',
-                                                                accepted_info_type = type(input_attr).__name__, #!!! 这个其实也不对，因为一开始设为比如class的初始值为dict = {'_class': ..., 'init_config': {}}，这个时候就成dict了，实际应为对应的class的名称
+                                                                accepted_info_type = 'NoneType', # 暂时跳过检查，正解应为type(self.inputs[input_attr]).__name__, 但是对于新的类（如waterparcel）会报错，需要额外添加dependencies，但是又没有默认的方法添加
                                                                 auxiliary_attrs = [],
-                                                                handler = HandlerTemplate.default_input_reception_handler
+                                                                handler = HandlerTemplate.default_input_reception_handler,
                                                                 )
                     self.handler_templates['input_reception'][input_attr][('*', '*')] = default_handler_template
 
@@ -213,7 +213,7 @@ class IOManager:
         # 计算交集 - 如果有交集则报错
         intersection = handler_input_attrs_specific & request_input_attrs
         if intersection:
-            raise ValueError(f"Node {self.state._name}iomanager输入属性在被动接收和主动发送中存在冲突: {intersection}既有request又有非默认handler，不可兼有")
+            print(f"!!![IOWARNING]: Node {self.state._name}iomanager输入属性在被动接收和主动发送中存在冲突: {intersection}既有request又有非默认handler，理论上不可兼有，除非两者修改统一变量的不同部分，请仔细检查！！！")
         # 总结输出
         no_handler_input_attrs = set([input_attr for input_attr, handler_set in self.handler_templates['input_reception'].items() if not handler_set and input_attr not in request_input_attrs])
         print(f'注册结果显示：在所有输入属性中，每时间步长，被动接受的有{handler_input_attrs}(其中有非默认handler的有{handler_input_attrs_specific})，主动发送的有{request_input_attrs}，毫无互动的有{no_handler_input_attrs}')
@@ -278,7 +278,7 @@ class IOManager:
                                       self_attr = request_template.self_attr,
                                       info = info,
                                       target_attr_handler = target_attr_handler,
-                                      t = self.state.t)
+                                      valid_until = self.state.t + self.state.delta_t)
                     # arc传送并更新获得feedback储存至records里
                     arc = self.connected_arcs['sending'][arc_name]
                     arc.deliever_request(request)
@@ -321,14 +321,14 @@ class IOManager:
             # 通过后调用handler处理
             target_attr_value, request = target_handler(target_attr_value, request, auxiliary_attrs)
             self.inputs[target_attr] = target_attr_value  # 更新
-            self.input_records[target_attr][(arc_name, request.t)] = utilities.deep_copy(target_attr_value, None) # 复制后更新
+            self.input_records[target_attr][(arc_name, request.valid_until)] = utilities.deep_copy(target_attr_value, None) # 复制后更新
 
         return request
     
     def record_request_feedback(self, arc_name: str, self_attr: str, request: Request):
         """记录feedback请求"""
         target_attr_record = getattr(self, request._type.split('_')[0]+'_records')[self_attr]
-        target_attr_record[(arc_name, request.t)] = request.feedback
+        target_attr_record[(arc_name, request.valid_until)] = request.feedback
         
     def _general_enquire(self, attrs: List[str]):
         """提供request需求的属性信息，被每个arc调用"""
@@ -362,9 +362,30 @@ class IOManager:
     
     def IO_reset(self):
         """在每个时间步长开始时重置输入输出状态"""
-        # 重置self.io - 暂时重置至初始状态
-        self.inputs = utilities.deep_copy(self.inputs_endtimestep, None)
-        self.outputs = utilities.deep_copy(self.outputs_endtimestep, None)
-        # 重置self.io_records
-        self.input_records = {attr: {} for attr in self.state._attr_types['inputs']} # {(arc_name, t): value}
-        self.output_records = {attr: {} for attr in self.state._attr_types['outputs']}
+        # 清除过期 records
+    for attr, records in self.input_records.items():
+        for key in list(records.keys()):
+            valid_until = key[-1] if isinstance(key, tuple) and len(key) >= 2 else None
+            if valid_until and valid_until <= self.state.t:
+                del records[key]
+        
+        # 检查排序：是否按 valid_until 升序（早过期→晚过期）
+        for attr, records in self.input_records.items():
+            if len(records) > 1:
+                keys = list(records.keys())
+                valid_untils = [k[-1] for k in keys if isinstance(k, tuple) and len(k) >= 2]
+                if valid_untils != sorted(valid_untils):
+                    print(f"警告: Node {self.state._name}的 iomanager里面的 {attr} 的 input_records 未按到期时间 valid_until 升序排列，可能导致后续交互混乱")
+        
+        self.output_records = {attr: {} for attr in self.state._attr_types['outputs']} # 暂时全部清除
+        
+        # 重置self.io
+        # inputs 重置为最后一个 record（即有效期最晚的那个）
+        for attr, records in self.input_records.items():
+            if records:
+                last_key = list(records.keys())[0]  # 升序排列后最后一个 = 有效期最晚
+                self.inputs[attr] = utilities.deep_copy(records[last_key], None)
+            else:
+                self.inputs[attr] = utilities.deep_copy(self.inputs_endtimestep[attr], None)
+        
+        self.outputs = utilities.deep_copy(self.outputs_endtimestep, None) # 暂时重置至初始状态

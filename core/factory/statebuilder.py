@@ -39,15 +39,25 @@ class StateBuilder:
             '_template': state_template,
             '_template_type_defaults': dict(state_template._type_defaults),  # ★ 注入
         }
+        
+        # ★ 注入类属性（在 _build_class_dict 之前）
+        for attr_name, attr_value in state_template.class_attrs.items():
+            class_dict[attr_name] = attr_value
 
         # 添加属性访问器和 __init__
         cls._build_class_dict(
-            class_dict, base_class, state_template.attrs, state_template.behaviours, state_template.behaviour_running_order
+            class_dict, base_class, state_template.attrs, state_template.behaviours, state_template.behaviour_running_order,
+            state_template.class_attrs  # ★ 传入类属性信息
         )
         
         # 创建类
         new_class = type(class_name, (base_class,), class_dict)
         setattr(module, class_name, new_class)
+        
+        # ★ 新增：将模块级函数注入到模块中
+        for func in state_template.module_level_functions:
+            setattr(module, func.__name__, func)
+        
         return new_class
 
     @classmethod
@@ -58,6 +68,7 @@ class StateBuilder:
         attrs: dict,
         behaviours: Dict[str, List[Callable]],
         behaviour_running_order: List,
+        class_attrs: Dict = None,  # ★ 新增参数
     ) -> None:
         """动态生成 __init__，处理普通属性、固定子 State、动态组件和 DeferredExpr。"""
         
@@ -96,6 +107,10 @@ class StateBuilder:
             # 遍历所有属性模板
             for attr_type, attributes in attrs.items():
                 for attr_name, attr_template in attributes.items():
+                    # ★ 跳过类属性：类属性通过类定义直接可用，不需要 setattr
+                    if attr_name in class_attrs:
+                        continue
+                    
                     default_value = attr_template.get('value')
 
                     # ================================================
@@ -185,6 +200,17 @@ class StateBuilder:
         except:
             pass
         
+        # ★ 新增：生成模块级函数代码（在 import 之后、class 之前）
+        if hasattr(template, 'module_level_functions') and template.module_level_functions:
+            for func in template.module_level_functions:
+                source_lines.append('')
+                source_lines.append(f'# 模块级函数: {func.__name__}')
+                try:
+                    source_lines.append(inspect.getsource(func))
+                except Exception:
+                    source_lines.append(f'# 无法获取 {func.__name__} 的源代码')
+                source_lines.append('')
+            
         # 添加依赖代码（直接执行）
         for alias, dep_template in template.dep_manager.registry.items():
             if dep_template['module_class']:
@@ -212,6 +238,14 @@ class StateBuilder:
             source_lines.append(f'    _template_type_defaults = {td_code}')
             source_lines.append('')
         
+        # 其他类属性：
+        if hasattr(state_class, '_template'):
+            class_attrs = state_class._template.class_attrs
+            if class_attrs:
+                source_lines.append('    # ===== 类属性（所有实例共享） =====')
+                for attr_name, attr_value in class_attrs.items():
+                    source_lines.append(f'    {attr_name} = {repr(attr_value)}')
+                source_lines.append('')
         # ========== 3. __init__ 方法体 ==========
         source_lines.append('    def __init__(self, **kwargs):')
         source_lines.append('        super().__init__(**kwargs)')

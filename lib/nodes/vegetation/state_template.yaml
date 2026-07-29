@@ -23,7 +23,7 @@ attrs:
           items:
           - 31
           - 180
-        havest:
+        harvest:
           __python_tuple__: true
           items:
           - 211

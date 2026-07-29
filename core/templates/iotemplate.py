@@ -140,6 +140,8 @@ class RequestTemplate(TemplateBase):
         """对于每一个parallel output_order attr，默认的iomanager IO records聚合至IO的处理方法"""
         values = list(attr_record.values())
         #!!! 如果values里面有None怎么办？默认报错还是警告？
+        if any(v is None for v in values):
+            return None
         return sum(values) # attr_record = {(arc_name, t): Any} 返回和
 
 @dataclass
@@ -213,7 +215,7 @@ class HandlerTemplate(TemplateBase):
                     accepted_info_type = loaded_dependencies[self.accepted_info_type]
                 except KeyError:
                     raise ValueError(
-                        f"Handler '{self.handler_name}' 对应的变量 {self.self_attr} 声明的类型标识 '{self.accepted_info_type}' "
+                        f"属性{self.self_attr} 对应的Handler '{self.handler_name}' 对应的变量 {self.self_attr} 声明的类型标识 '{self.accepted_info_type}' "
                         f"既不是 Python 内置类型，也未在模块依赖中找到。"
                     )
             # 检验一致性

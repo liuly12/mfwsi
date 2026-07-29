@@ -31,6 +31,7 @@ statetemplate.add_attr('channel_depth', 'parameters', 3.0, 'm', '河道深度（
 statetemplate.add_attr('mannning_n', 'parameters', 0.03, '-', '曼宁糙率系数')
 statetemplate.add_attr('slope', 'parameters', 0.001, '-', '河底比降')
 # ========== 河道状态参数 ==========
+statetemplate.add_attr('datum', 'parameters', 0, 'm', '底部平均高程')
 statetemplate.add_attr('depth', 'parameters', 0, 'm', '深度')
 statetemplate.add_attr('top_width', 'parameters', 0, 'm', '河顶宽度')
 statetemplate.add_attr('area', 'parameters', 0, '-', '断面面积')
@@ -43,7 +44,7 @@ statetemplate.add_attr('x', 'parameters', 0.2, '-', '流量比重因子（0~0.5�
 statetemplate.add_attr('prev_inflow_vol', 'parameters', 0.0, 'm³', '上一时段入流体积')
 statetemplate.add_attr('prev_outflow_vol', 'parameters', 0.0, 'm³', '上一时段出流体积')
 # ========== 损失参数 ==========
-statetemplate.add_attr('bed_conductivity', 'parameters', 0.0, 'm/s', '河床水力传导度（0表示无渗漏）')
+statetemplate.add_attr('bed_conductivity', 'parameters', 0.0, 'm/s', '河床水力传导度（0表示无渗漏）') # 暂未启用，由gw计算并传递attempted_seepage
 statetemplate.add_attr('pet', 'inputs', 0.0, 'm/s', '潜在蒸散发速率（由外部气象模块提供）')
 
 # ========== 水流输出 ==========

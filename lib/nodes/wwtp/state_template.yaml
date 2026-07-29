@@ -1,0 +1,77 @@
+attrs:
+  inputs:
+    inflow:
+      doc: 进水（来自管网）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+  outputs:
+    bypass:
+      doc: 绕过处理直排河道（仅当调节池满时发生）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    treated_effluent:
+      doc: 处理达标出水（排入河道）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+  parameters:
+    bypass_fraction:
+      doc: 调节池满后 bypass 比例（0=全部暂存直到满，1=全部直排）
+      unit: (0~1)
+      value: 0.0
+    storm_tank_capacity:
+      doc: 调节池最大容量
+      unit: m³
+      value: 10000.0
+    treatment_capacity:
+      doc: 最大处理能力
+      unit: m³/day
+      value: 86400.0
+  states:
+    storage:
+      doc: 当前处理池蓄水量
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+    storm_tank:
+      doc: 调节池暂存水量（超量时暂存，下一步退回处理）
+      unit: m³
+      value:
+        _class: WaterParcel
+        init_config: {}
+base_class: ContainerState
+behaviour_running_order: []
+behaviours:
+  auxiliary_behaviours: []
+  initialise_behaviours: []
+  run_behaviours:
+  - __callable__: true
+    module: lib.nodes.wwtp.state_template
+    qualname: wwtp_process
+class_name: WWTP
+dep_manager:
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+  registry:
+    ContainerState:
+      init_params: {}
+      module_class: ContainerState
+      module_path: core.state
+    WaterParcel:
+      init_params: {}
+      module_class: WaterParcel
+      module_path: lib.nodes.waterparcel
+    constants:
+      init_params: {}
+      module_class: ''
+      module_path: core.constants
+    utilities:
+      init_params: {}
+      module_class: ''
+      module_path: core.utilities

@@ -16,7 +16,7 @@ statetemplate = StateTemplate(class_name='Vegetation', base_class='State')
 statetemplate.add_attr(attr_name = 'rooting_depth', attr_type = 'parameters', attr_value = 1, attr_unit = 'm', attr_doc = '根系长度')
 statetemplate.add_attr(attr_name = 'et_depletion_factor', attr_type = 'parameters', attr_value = 1, attr_unit = 'm', attr_doc = '水分胁迫系数，即土壤水低于百分比时使植物降低蒸发')
 
-statetemplate.add_attr(attr_name = 'crop_stage_days', attr_type = 'parameters', attr_value = {'initial': (0, 30), 'development': (31, 180), 'mature': (181, 210), 'havest': (211, 240)}, attr_unit = 'day', attr_doc = '作物生长日历')
+statetemplate.add_attr(attr_name = 'crop_stage_days', attr_type = 'parameters', attr_value = {'initial': (0, 30), 'development': (31, 180), 'mature': (181, 210), 'harvest': (211, 240)}, attr_unit = 'day', attr_doc = '作物生长日历')
 statetemplate.add_attr(attr_name = 'max_crop_factors_per_stage', attr_type = 'parameters', attr_value = {'initial': 0.2, 'development': 0.8, 'mature': 1.15}, attr_unit = '-', attr_doc = '每生长阶段最大作物系数')
 statetemplate.add_attr(attr_name = 'crop_factor_bare_soil', attr_type = 'parameters', attr_value = 0.15, attr_unit = '-', attr_doc = '裸露地表作物系数')
 statetemplate.add_attr(attr_name = 'max_crop_cover_per_stage', attr_type = 'parameters', attr_value = {'initial': 0.09, 'development': 0.9, 'mature': 0.9}, attr_unit = '-', attr_doc = '每生长阶段最大作物覆盖')
@@ -34,7 +34,7 @@ statetemplate.add_attr(attr_name = 'ground_cover', attr_type = 'states', attr_va
 
 def validate_config(self):
     """检查参数有效性：涵盖原 unified_crop_calendar 中的所有校验"""
-    required_stages = ['initial', 'development', 'mature', 'havest']
+    required_stages = ['initial', 'development', 'mature', 'harvest']
     total_days = 367
 
     # ========== 1. 阶段存在性与范围校验 ==========
@@ -96,7 +96,7 @@ def validate_config(self):
     # 注意：此处不再检查 uncovered_days，允许 fallow 期存在
 
     # ========== 4. 其他参数校验（按需扩展） ==========
-    # 检查max_crop_factors_per_stage必须包含所有阶段（除havest外）
+    # 检查max_crop_factors_per_stage必须包含所有阶段（除harvest外）
     for stage in ['initial', 'development', 'mature']:
         if stage not in self.max_crop_factors_per_stage:
             raise ValueError(f"Vegetation {self._name}初始化失败：max_crop_factors_per_stage 缺少阶段: {stage}")
@@ -155,22 +155,22 @@ def calculate_vegetation_lifecycle(self):
         'initial':      (self.crop_factor_bare_soil, self.max_crop_factors_per_stage['initial']),
         'development':  (self.max_crop_factors_per_stage['initial'], self.max_crop_factors_per_stage['development']),
         'mature':       (self.max_crop_factors_per_stage['development'], self.max_crop_factors_per_stage['mature']),
-        'havest':       (self.max_crop_factors_per_stage['mature'], self.crop_factor_bare_soil),
+        'harvest':       (self.max_crop_factors_per_stage['mature'], self.crop_factor_bare_soil),
     }
     cc_start_end = {
         'initial':      (0.0, self.max_crop_cover_per_stage['initial']),
         'development':  (self.max_crop_cover_per_stage['initial'], self.max_crop_cover_per_stage['development']),
         'mature':       (self.max_crop_cover_per_stage['development'], self.max_crop_cover_per_stage['mature']),
-        'havest':       (self.max_crop_cover_per_stage['mature'], 0.0),
+        'harvest':       (self.max_crop_cover_per_stage['mature'], 0.0),
     }
     gc_start_end = {
         'initial':      (0.0, self.max_ground_cover_per_stage['initial']),
         'development':  (self.max_ground_cover_per_stage['initial'], self.max_ground_cover_per_stage['development']),
         'mature':       (self.max_ground_cover_per_stage['development'], self.max_ground_cover_per_stage['mature']),
-        'havest':       (self.max_ground_cover_per_stage['mature'], 0.0),
+        'harvest':       (self.max_ground_cover_per_stage['mature'], 0.0),
     }
 
-    stages_growing = ['initial', 'development', 'mature', 'havest']
+    stages_growing = ['initial', 'development', 'mature', 'harvest']
 
     # ---------- 辅助函数：判断某天是否属于某个阶段并返回 0~1 的 progress ----------
     def _get_stage_progress(day, start, end):
@@ -259,7 +259,7 @@ from lib.nodes.vegetation import Vegetation
 #                               'initial':      (121, 140),   # 5/1 ~ 5/20，出苗期，约20天
 #                               'development':  (141, 228),   # 5/21 ~ 8/16，分枝~鼓粒，约88天
 #                               'mature':       (229, 258),   # 8/17 ~ 9/15，成熟期，约30天
-#                               'havest':       (259, 259),   # 9/16，收获（1天迅速完成）
+#                               'harvest':       (259, 259),   # 9/16，收获（1天迅速完成）
 #                               },
 
 #           # --- 各阶段最大作物系数（基于 FAO-56）---
@@ -297,7 +297,7 @@ config = {
             'initial':      (274, 303),    # 10/1 ~ 10/30，出苗期，30天
             'development':  (304, 66),    # 10/31 ~ 12/31，分蘖越冬，63天
             'mature':       (  67, 119),    # 1/1 ~ 4/29，返青拔节抽穗，120天
-            'havest':       (120, 147),    # 4/30 ~ 5/27，成熟收获，28天
+            'harvest':       (120, 147),    # 4/30 ~ 5/27，成熟收获，28天
         },
     
         # --- 各阶段最大作物系数 ---

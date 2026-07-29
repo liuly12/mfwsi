@@ -1,0 +1,120 @@
+dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
+  __class__: DependencyManager
+  __module__: core.dependencymanager
+request_templates:
+  input_enquire:
+    external_heads:
+      GroundwaterTank||enquire_gw_head:
+        request_name: enquire_gw_head
+        request_type: input_enquire
+        self_attr: external_heads
+        to_node_type: GroundwaterTank
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - _name
+          - head
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_input_enquire_allocator
+        collector:
+          __callable__: true
+          module: lib.nodes.groundwatertank_exhead.iomanager_template
+          qualname: collect_gw_heads
+        auxiliary_attrs:
+        - external_heads
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+  output_order:
+    external_outflows:
+      GroundwaterTank||send_gw_external_flows:
+        request_name: send_gw_external_flows
+        request_type: output_order
+        self_attr: external_outflows
+        to_node_type: GroundwaterTank
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - external_inflows
+          - handle_lateral_flow
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: lib.nodes.groundwatertank_exhead.iomanager_template
+          qualname: add_self_name
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs:
+        - _name
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+handler_templates:
+  input_reception:
+    external_inflows:
+      GroundwaterTank||handle_lateral_flow:
+        handler_name: handle_lateral_flow
+        handler_type: input_reception
+        self_attr: external_inflows
+        handler:
+          __callable__: true
+          module: lib.nodes.groundwatertank_exhead.iomanager_template
+          qualname: handle_lateral_flow
+        from_node_type: GroundwaterTank
+        accepted_info_type: dict
+        auxiliary_attrs:
+        - _name
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: HandlerTemplate
+        __module__: core.templates.iotemplate
+  output_residue: {}

@@ -457,3 +457,186 @@ riv_cols = ['row', 'col', 'layer', 'riverbed', 'riv_cond', 'river_length', 'dept
 riv_cells[riv_cols].to_csv('river_cells.csv', index=False)
 
 print("网格和河流数据已保存")
+
+# %%
+# ═══════════════════════════════════════════
+# 识别边界类型：基于 cb 的流域拓扑关系
+# ═══════════════════════════════════════════
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+from shapely.geometry import box, Point
+
+# 读取 cb（所有子流域）
+cb = gpd.read_file('subcatchments.geojson')
+cb = cb.set_crs(27700, allow_override=True)
+
+# 读取 grid_cells
+grid_df = pd.read_csv('grid_cells.csv')
+active_cells = grid_df[grid_df['active']].copy()
+
+# 把 grid_gdf 转到 EPSG:27700 获取正确的米制坐标
+grid_gdf_27700 = grid_gdf.to_crs('EPSG:27700')
+xmin, ymin, xmax, ymax = grid_gdf_27700.total_bounds
+cell_size_m = 200
+nrow = grid_df['row'].max() + 1
+ncol = grid_df['col'].max() + 1
+
+# 构建 idomain 和 wfdid 矩阵
+idomain = np.zeros((nrow, ncol), dtype=int)
+wfdid_grid = np.full((nrow, ncol), '', dtype=object)
+
+for _, row in active_cells.iterrows():
+    r, c = int(row['row']), int(row['col'])
+    idomain[r, c] = 1
+    wfdid_grid[r, c] = row['wfdid']
+
+# ── 建立 cb 中流域的邻接关系 ──
+cb_adjacency = {}
+for i, row1 in cb.iterrows():
+    w1 = row1['wfdid']
+    geom1 = row1['geometry']
+    for j, row2 in cb.iterrows():
+        if i >= j:
+            continue
+        w2 = row2['wfdid']
+        geom2 = row2['geometry']
+        if geom1.touches(geom2):
+            cb_adjacency.setdefault(w1, set()).add(w2)
+            cb_adjacency.setdefault(w2, set()).add(w1)
+
+print("cb 邻接关系（涉及 1823/1683 的）:")
+for w in ['1823', '1683']:
+    if w in cb_adjacency:
+        print(f"  {w}: {sorted(cb_adjacency[w])}")
+
+# ── 为所有网格（含 inactive）分配 cb wfdid ──
+grid_geoms = []
+for r in range(nrow):
+    for c in range(ncol):
+        x0 = xmin + c * cell_size_m
+        y0 = ymin + r * cell_size_m
+        grid_geoms.append({'row': r, 'col': c, 'geometry': box(x0, y0, x0 + cell_size_m, y0 + cell_size_m)})
+
+grid_geoms_gdf = gpd.GeoDataFrame(grid_geoms, crs='EPSG:27700')
+grid_cb_join = gpd.sjoin(grid_geoms_gdf, cb[['wfdid', 'geometry']], how='left', predicate='intersects')
+grid_cb_join = grid_cb_join.sort_values('row').drop_duplicates(subset=['row', 'col'], keep='first')
+grid_cb_map = {}
+for _, row in grid_cb_join.iterrows():
+    grid_cb_map[(row['row'], row['col'])] = row['wfdid'] if pd.notna(row['wfdid']) else None
+
+# ── cb 几何字典（用于最近邻匹配）──
+cb_geoms = {wfdid: cb[cb['wfdid'] == wfdid].geometry.iloc[0] for wfdid in cb['wfdid'].unique()}
+
+# ── 识别边界网格 ──
+boundary_cells = []
+
+for _, cell in active_cells.iterrows():
+    r, c = int(cell['row']), int(cell['col'])
+    my_wfdid = str(cell['wfdid'])
+    
+    is_boundary = False
+    assigned_types = set()
+    
+    neighbors_coords = [(r-1,c), (r+1,c), (r,c-1), (r,c+1)]
+    for nr, nc in neighbors_coords:
+        # 网格外部
+        if nr < 0 or nr >= nrow or nc < 0 or nc >= ncol:
+            is_boundary = True
+            assigned_types.add(f'{my_wfdid}-external')
+            break
+        
+        # inactive 邻居
+        if idomain[nr, nc] == 0:
+            is_boundary = True
+            neighbor_cb = grid_cb_map.get((nr, nc))
+            if neighbor_cb is not None and str(neighbor_cb) != my_wfdid:
+                pair = tuple(sorted([my_wfdid, str(neighbor_cb)]))
+                assigned_types.add(f'{pair[0]}-{pair[1]}')
+            elif neighbor_cb is not None and str(neighbor_cb) == my_wfdid:
+                # 继续往外找一层
+                nnr, nnc = nr + (nr - r), nc + (nc - c)
+                if 0 <= nnr < nrow and 0 <= nnc < ncol:
+                    nn_cb = grid_cb_map.get((nnr, nnc))
+                    if nn_cb is not None and str(nn_cb) != my_wfdid:
+                        pair = tuple(sorted([my_wfdid, str(nn_cb)]))
+                        assigned_types.add(f'{pair[0]}-{pair[1]}')
+                    else:
+                        assigned_types.add(f'{my_wfdid}-external')
+                else:
+                    assigned_types.add(f'{my_wfdid}-external')
+            else:
+                assigned_types.add(f'{my_wfdid}-external')
+            break
+        
+        # active 邻居不同 wfdid
+        neighbor_wfdid = str(wfdid_grid[nr, nc])
+        if neighbor_wfdid != '' and neighbor_wfdid != my_wfdid:
+            is_boundary = True
+            pair = tuple(sorted([my_wfdid, neighbor_wfdid]))
+            assigned_types.add(f'{pair[0]}-{pair[1]}')
+    
+    if is_boundary:
+        for btype in assigned_types:
+            boundary_cells.append({'row': r, 'col': c, 'type': btype})
+
+# ── 修正 external：用最近邻匹配到相邻流域 ──
+updated_boundary = []
+for item in boundary_cells:
+    if 'external' not in item['type']:
+        updated_boundary.append(item)
+        continue
+    
+    r, c = item['row'], item['col']
+    my_wfdid = item['type'].split('-')[0]
+    
+    x_center = xmin + (c + 0.5) * cell_size_m
+    y_center = ymin + (r + 0.5) * cell_size_m
+    pt = Point(x_center, y_center)
+    
+    min_dist = float('inf')
+    best_wfdid = None
+    for wfdid, geom in cb_geoms.items():
+        if wfdid == my_wfdid:
+            continue
+        if wfdid not in cb_adjacency.get(my_wfdid, set()):
+            continue
+        dist = pt.distance(geom)
+        if dist < min_dist:
+            min_dist = dist
+            best_wfdid = wfdid
+    
+    if best_wfdid is not None and min_dist < 170:
+        pair = tuple(sorted([my_wfdid, best_wfdid]))
+        item['type'] = f'{pair[0]}-{pair[1]}'
+    updated_boundary.append(item)
+
+boundary_df = pd.DataFrame(updated_boundary).drop_duplicates(subset=['row', 'col', 'type'])
+
+# 统计
+print(f"\n边界网格总数: {len(boundary_df.drop_duplicates(subset=['row', 'col']))}")
+for btype in sorted(boundary_df['type'].unique()):
+    subset = boundary_df[boundary_df['type'] == btype]
+    print(f"  {btype}: {len(subset)} 个")
+
+# 可视化
+fig, ax = plt.subplots(figsize=(14, 12))
+ax.scatter(active_cells['col'], active_cells['row'], s=0.3, c='lightgrey', alpha=0.3)
+
+types = sorted(boundary_df['type'].unique())
+colors = plt.cm.tab20(np.linspace(0, 1, len(types)))
+for btype, color in zip(types, colors):
+    subset = boundary_df[boundary_df['type'] == btype]
+    ax.scatter(subset['col'], subset['row'], s=8, c=[color], alpha=0.7, label=f'{btype} ({len(subset)})')
+
+ax.set_xlabel('Column')
+ax.set_ylabel('Row')
+ax.set_title('Grid Boundary Classification')
+ax.legend(fontsize=6, loc='upper right', ncol=2)
+ax.set_aspect('equal')
+ax.invert_yaxis()
+plt.tight_layout()
+plt.show()
+
+# 保存
+boundary_df[['row', 'col', 'type']].to_csv('boundary_classification.csv', index=False)

@@ -21,6 +21,7 @@ class StateTemplate(TemplateBase):
                 'states': {}, 
                 'parameters': {}
             }
+        self.class_attrs = {}  # ★ 新增：类属性存储
         self.behaviours = {
                 'initialise_behaviours': [],  # 每个Callable只接受self作为唯一的输入参数
                 'run_behaviours': [],  # 每个Callable只接受self作为唯一的输入参数
@@ -30,8 +31,14 @@ class StateTemplate(TemplateBase):
         self._type_defaults = {}       # ★ 新增
         if base_class == 'State':
             self.dep_manager.register('State', 'core.state', 'State')
+        
+        self.module_level_functions = [] # ★ 新增：模块级函数列表，用于多线程计算
     
     # ---------------------------------- 属性相关方法
+    def add_class_attr(self, attr_name: str, attr_value: Any) -> None:
+        """添加类级别属性（所有实例共享）"""
+        self.class_attrs[attr_name] = attr_value
+    
     def add_attr(self, attr_name: str, attr_type: str, attr_value: Any, 
                     attr_unit: str = '', attr_doc: str = '') -> None:
         """添加属性信息"""
@@ -145,3 +152,10 @@ class StateTemplate(TemplateBase):
     
         # —— 4. 全部校验通过后再赋值 ——
         self.behaviour_running_order = behaviour_running_order
+        
+    # --------------------------------- 其他方法
+    def add_module_level_function(self, func: Callable) -> None:
+        """添加模块级函数（生成在类外部，用于 multiprocessing 等场景）"""
+        if not callable(func):
+            raise TypeError(f"模块级函数必须是可调用对象: {func}")
+        self.module_level_functions.append(func)

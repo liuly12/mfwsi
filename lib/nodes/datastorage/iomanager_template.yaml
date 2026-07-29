@@ -1,18 +1,18 @@
 dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
   __class__: DependencyManager
   __module__: core.dependencymanager
-  registry:
-    constants:
-      init_params: {}
-      module_class: ''
-      module_path: core.constants
-    utilities:
-      init_params: {}
-      module_class: ''
-      module_path: core.utilities
-handler_templates:
-  input_reception: {}
-  output_residue: {}
 request_templates:
   input_enquire: {}
   output_order: {}
+handler_templates:
+  input_reception: {}
+  output_residue: {}

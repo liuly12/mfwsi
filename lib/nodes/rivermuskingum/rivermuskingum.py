@@ -15,7 +15,7 @@ class RiverMuskingum(ContainerState):
         self._attr_types.setdefault("inputs", []).extend([attr for attr in ['inflow', 'attempted_seepage', 'pet'] if attr not in self._attr_types["inputs"]])
         self._attr_types.setdefault("outputs", []).extend([attr for attr in ['outflow', 'evap_loss', 'seepage_loss'] if attr not in self._attr_types["outputs"]])
         self._attr_types.setdefault("states", []).extend([attr for attr in ['storage'] if attr not in self._attr_types["states"]])
-        self._attr_types.setdefault("parameters", []).extend([attr for attr in ['length', 'bottom_width', 'side_slope', 'channel_depth', 'mannning_n', 'slope', 'depth', 'top_width', 'area', 'wetted_perimeter', 'hydraulic_radius', 'channel_velocity', 'K', 'x', 'prev_inflow_vol', 'prev_outflow_vol', 'bed_conductivity'] if attr not in self._attr_types["parameters"]])
+        self._attr_types.setdefault("parameters", []).extend([attr for attr in ['length', 'bottom_width', 'side_slope', 'channel_depth', 'mannning_n', 'slope', 'datum', 'depth', 'top_width', 'area', 'wetted_perimeter', 'hydraulic_radius', 'channel_velocity', 'K', 'x', 'prev_inflow_vol', 'prev_outflow_vol', 'bed_conductivity'] if attr not in self._attr_types["parameters"]])
 
         # NEW INPUTS ATTRIBUTES
         _cfg_inflow = {'_class': 'WaterParcel', 'init_config': {}}
@@ -114,6 +114,9 @@ class RiverMuskingum(ContainerState):
         self.slope = kwargs.get("slope", 0.001)
 
         # - - 河底比降
+        self.datum = kwargs.get("datum", 0)
+
+        # m - 底部平均高程
         self.depth = kwargs.get("depth", 0)
 
         # m - 深度

@@ -15,35 +15,50 @@ class Vegetation(State):
         # NEW STATES ATTRIBUTES
         self.current_stage = kwargs.get("current_stage", 'fallow')
 
+        # - - 当天所处的生长阶段，fallow表示休耕期
         self.crop_factor = kwargs.get("crop_factor", 1)
 
+        # - - 作物蒸发系数
         self.crop_cover = kwargs.get("crop_cover", 0)
 
+        # - - 作物生长状态
         self.ground_cover = kwargs.get("ground_cover", 0)
 
+        # - - 作物生长覆盖土壤状态
         # NEW PARAMETERS ATTRIBUTES
         self.rooting_depth = kwargs.get("rooting_depth", 1)
 
+        # m - 根系长度
         self.et_depletion_factor = kwargs.get("et_depletion_factor", 1)
 
-        self.crop_stage_days = kwargs.get("crop_stage_days", {'initial': (0, 30), 'development': (31, 180), 'mature': (181, 210), 'havest': (211, 240)})
+        # m - 水分胁迫系数，即土壤水低于百分比时使植物降低蒸发
+        self.crop_stage_days = kwargs.get("crop_stage_days", {'initial': (0, 30), 'development': (31, 180), 'mature': (181, 210), 'harvest': (211, 240)})
 
+        # day - 作物生长日历
         self.max_crop_factors_per_stage = kwargs.get("max_crop_factors_per_stage", {'initial': 0.2, 'development': 0.8, 'mature': 1.15})
 
+        # - - 每生长阶段最大作物系数
         self.crop_factor_bare_soil = kwargs.get("crop_factor_bare_soil", 0.15)
 
+        # - - 裸露地表作物系数
         self.max_crop_cover_per_stage = kwargs.get("max_crop_cover_per_stage", {'initial': 0.09, 'development': 0.9, 'mature': 0.9})
 
+        # - - 每生长阶段最大作物覆盖
         self.max_ground_cover_per_stage = kwargs.get("max_ground_cover_per_stage", {'initial': 0.03, 'development': 0.3, 'mature': 0.3})
 
+        # - - 每生长阶段最大地面覆盖
         self.current_stage_timeseries = kwargs.get("current_stage_timeseries", [])
 
+        # - - 全年生长阶段序列
         self.crop_factor_timeseries = kwargs.get("crop_factor_timeseries", [])
 
+        # - - 全年作物系数序列
         self.crop_cover_timeseries = kwargs.get("crop_cover_timeseries", [])
 
+        # - - 全年作物覆盖序列
         self.ground_cover_timeseries = kwargs.get("ground_cover_timeseries", [])
 
+        # - - 全年土地覆盖序列
         # 初始化方法分类容器
         # 合并父类方法与新配置方法列表
         self._behaviours["initialise_behaviours"].extend([behaviour_name for behaviour_name in ['validate_config', 'calculate_vegetation_lifecycle'] if behaviour_name not in self._behaviours["initialise_behaviours"]])
@@ -55,7 +70,7 @@ class Vegetation(State):
     # ----------------- NEW INITIALISE_BEHAVIOURS 方法
     def validate_config(self):
         """检查参数有效性：涵盖原 unified_crop_calendar 中的所有校验"""
-        required_stages = ['initial', 'development', 'mature', 'havest']
+        required_stages = ['initial', 'development', 'mature', 'harvest']
         total_days = 367
     
         # ========== 1. 阶段存在性与范围校验 ==========
@@ -117,7 +132,7 @@ class Vegetation(State):
         # 注意：此处不再检查 uncovered_days，允许 fallow 期存在
     
         # ========== 4. 其他参数校验（按需扩展） ==========
-        # 检查max_crop_factors_per_stage必须包含所有阶段（除havest外）
+        # 检查max_crop_factors_per_stage必须包含所有阶段（除harvest外）
         for stage in ['initial', 'development', 'mature']:
             if stage not in self.max_crop_factors_per_stage:
                 raise ValueError(f"Vegetation {self._name}初始化失败：max_crop_factors_per_stage 缺少阶段: {stage}")
@@ -176,22 +191,22 @@ class Vegetation(State):
             'initial':      (self.crop_factor_bare_soil, self.max_crop_factors_per_stage['initial']),
             'development':  (self.max_crop_factors_per_stage['initial'], self.max_crop_factors_per_stage['development']),
             'mature':       (self.max_crop_factors_per_stage['development'], self.max_crop_factors_per_stage['mature']),
-            'havest':       (self.max_crop_factors_per_stage['mature'], self.crop_factor_bare_soil),
+            'harvest':       (self.max_crop_factors_per_stage['mature'], self.crop_factor_bare_soil),
         }
         cc_start_end = {
             'initial':      (0.0, self.max_crop_cover_per_stage['initial']),
             'development':  (self.max_crop_cover_per_stage['initial'], self.max_crop_cover_per_stage['development']),
             'mature':       (self.max_crop_cover_per_stage['development'], self.max_crop_cover_per_stage['mature']),
-            'havest':       (self.max_crop_cover_per_stage['mature'], 0.0),
+            'harvest':       (self.max_crop_cover_per_stage['mature'], 0.0),
         }
         gc_start_end = {
             'initial':      (0.0, self.max_ground_cover_per_stage['initial']),
             'development':  (self.max_ground_cover_per_stage['initial'], self.max_ground_cover_per_stage['development']),
             'mature':       (self.max_ground_cover_per_stage['development'], self.max_ground_cover_per_stage['mature']),
-            'havest':       (self.max_ground_cover_per_stage['mature'], 0.0),
+            'harvest':       (self.max_ground_cover_per_stage['mature'], 0.0),
         }
     
-        stages_growing = ['initial', 'development', 'mature', 'havest']
+        stages_growing = ['initial', 'development', 'mature', 'harvest']
     
         # ---------- 辅助函数：判断某天是否属于某个阶段并返回 0~1 的 progress ----------
         def _get_stage_progress(day, start, end):
