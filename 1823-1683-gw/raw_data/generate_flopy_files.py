@@ -19,13 +19,19 @@ import os
 
 CELL_SIZE = 200
 CRS = 'EPSG:27700'
-HK = {'1823': 1.5, '1683': 2.0} # [m/d] # 改变初始条件
-GHB_K = {'general': 1, '(82, 1)': 10, '(76, 60)': 1, '(60, 93)': 1} # [m/d]
-RIV_K = {'1823-river': 0.2, '1683-river': 1.5} # [m/d]
+HK = {'1823': 30, '1683': 10 / 3 * 5} # [m/d] # 改变初始条件
+RIV_K = {'1823-river': 0.0001, '1683-river': 2.5 / 5} # [m/d]
 VKA = 1.0
-SY = {'1823': 0.02, '1683': 0.04}
-regional_sy = {(82, 1): 0.002, #6aead
-               (76, 60): 0.002} #e4b32 # 观测井位置 → 更小的 Sy
+SY = {'1823': 0.1 / 4, '1683': 0.1 / 5 / 5}
+regional_sy = {(82, 1): 0.02, #6aead
+               (60, 93): 0.05, #7fab5
+               (76, 60): 0.01} #e4b32 # 观测井位置 → 更小的 Sy
+regional_hk = {
+    (82, 1): 0.1,      # 6aead 观测井附近，增大 HK，加速排泄
+    (60, 93): 0.15,     # 7fab5 观测井附近，增大 HK
+    (76, 60): 0.1,    # e4b32 观测井附近，减小 HK，壅高水位
+}
+GHB_K = {'general': 10 / 3, **regional_hk} # [m/d]
 SS = 1.0e-4
 AQUIFER_THICKNESS = 150
 RCH_RATE = 0.002
@@ -94,7 +100,7 @@ rch_data = []
 for _, row in active_grid.iterrows():
     r, c = int(row['row']), int(row['col'])
     wfdid = row['wfdid']
-    name = f'{wfdid}-ruralhydro'
+    name = f'{wfdid}'
     rch_data.append(((0, r, c), RCH_RATE, name))
 
 print(f"RCH: {len(rch_data)} 个单元")
@@ -162,15 +168,22 @@ active_cells = grid_df[grid_df['active']]
 for _, row in active_cells.iterrows():
     r, c = int(row['row']), int(row['col'])
     wfdid = str(row['wfdid'])
+    
+    # 流域级参数
     if wfdid in HK:
         hk_array[r, c] = HK[wfdid]
     if wfdid in SY:
         sy_array[r, c] = SY[wfdid]
     
-    # 观测井附近用更小的 Sy
+    # 观测井附近用特殊的 Sy
     for (wr, wc), sy_val in regional_sy.items():
-        if abs(r - wr) <= 2 and abs(c - wc) <= 2:  # 5×5 邻域
+        if abs(r - wr) <= 2 and abs(c - wc) <= 2:
             sy_array[r, c] = sy_val
+    
+    # ✅ 新增：观测井附近用特殊的 HK
+    for (wr, wc), hk_val in regional_hk.items():
+        if abs(r - wr) <= 2 and abs(c - wc) <= 2:
+            hk_array[r, c] = hk_val
 
 # ── NPF ──
 npf = mf6.ModflowGwfnpf(
@@ -221,15 +234,17 @@ def get_ghb_k(r, c, ghb_k_dict, ghb_cond_val):
 obs_dir = r'D:\Huawei\Independent\WatSysInt\5.0\1823-1683-gw\raw_data\GW level'
 special_bids = [
     '6aead97c-0040-4e31-889d-01f628faf990-gw-dipped-i-mAOD-qualified',
+    '7fab534d-fd57-4432-8676-aab4e8c066d2-gw-dipped-i-mAOD-qualified',
     'e4b324b5-60f9-48c2-9d64-d89d22a5305e-gw-dipped-i-mAOD-qualified',
 ]
 
 obs_wells_config = [
     {'grid': (82, 1), 'borehole_id': special_bids[0]},
-    {'grid': (76, 60), 'borehole_id': special_bids[1]},
+    {'grid': (60, 93), 'borehole_id': special_bids[1]},
+    {'grid': (76, 60), 'borehole_id': special_bids[2]},
 ]
 obs_grids = [w['grid'] for w in obs_wells_config]
-radius = 3
+radius = 6
 
 def is_near_obs(r, c, obs_grids, radius):
     for wr, wc in obs_grids:

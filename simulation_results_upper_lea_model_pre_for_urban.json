@@ -1,0 +1,911 @@
+{
+  "1683-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1683-river": 0,
+        "1701-gw": 0,
+        "1695-gw": 0,
+        "1220-gw": 0,
+        "1676-gw": 0,
+        "1897-gw": 0,
+        "1823-gw": 2355.5039662003505,
+        "1683-gw-exhead": 40599.36907581891,
+        "1683-urbanhydro": 25650.21953313464
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1695-gw": 4512.927518033749,
+        "1701-gw": 9622.295356171859,
+        "1823-gw": 0,
+        "1683-gw-exhead": 0,
+        "1683-river": 81856.48329836283
+      }
+    }
+  },
+  "1683-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 54479.527960050145,
+        "field_beans": 64235.58941523702,
+        "oilseed_rape": 600474.3573059742,
+        "peas": 141761.03006307455,
+        "spring_barley": 977518.2734880121,
+        "spring_wheat": 143460.9980225266,
+        "winter_barley": 650047.5366048673,
+        "winter_oats": 256930.69303480125,
+        "winter_wheat": 3229790.413952952,
+        "other_crops": 323955.8748497818,
+        "grassland": 6021024.496188362,
+        "woodland": 5416052.711814014
+      }
+    }
+  },
+  "1684-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1684-river": 0.05149804775066212,
+        "1893-gw": 0,
+        "1701-gw": 0,
+        "1818-gw": 0,
+        "1685-gw": 120.9826958450647
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1685-gw": 0,
+        "1701-gw": 2589.4925092951785,
+        "1818-gw": 3106.280767022338,
+        "1893-gw": 626.6731692948784,
+        "1684-river": 0
+      }
+    }
+  },
+  "1684-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 38543.39945180145,
+        "field_beans": 59920.46555203063,
+        "oilseed_rape": 155705.76567753925,
+        "spring_barley": 61508.16394519953,
+        "spring_wheat": 23176.128825355627,
+        "winter_barley": 635636.1431233503,
+        "winter_oats": 132094.66619331646,
+        "winter_wheat": 1010222.9828681159,
+        "other_crops": 72491.46994033383,
+        "grassland": 3160466.7306961142,
+        "woodland": 1236406.7957558369
+      }
+    }
+  },
+  "1685-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1685-river": 0,
+        "1823-gw": 2653.285797757479,
+        "1701-gw": 0,
+        "1684-gw": 0,
+        "1685-gw-exhead": 0,
+        "1685-urbanhydro": 2534.3428629364207
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1684-gw": 123.06967087490644,
+        "1701-gw": 11908.278707611951,
+        "1823-gw": 0,
+        "1685-gw-exhead": 3172.0427674180205,
+        "1685-river": 9678.971755602965
+      }
+    }
+  },
+  "1685-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "field_beans": 406580.46142415283,
+        "oilseed_rape": 295820.907018451,
+        "peas": 147941.79791142227,
+        "spring_barley": 622046.2367861782,
+        "spring_wheat": 203360.81574117427,
+        "winter_barley": 913831.2642224539,
+        "winter_oats": 960659.889467275,
+        "winter_wheat": 4806839.68495033,
+        "other_crops": 76394.00427204568,
+        "grassland": 1653912.3592576955,
+        "woodland": 2067029.8673395333
+      }
+    }
+  },
+  "1686-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1686-river": 0,
+        "1820-gw": 130.3764686800206,
+        "1819-gw": 0,
+        "1895-gw": 1974.6916292183346,
+        "1822-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1819-gw": 636.4382597105805,
+        "1820-gw": 0,
+        "1822-gw": 534.4894731315381,
+        "1895-gw": 0,
+        "1686-river": 252.39112513709486
+      }
+    }
+  },
+  "1686-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 8011.8931666635035,
+        "field_beans": 62748.7288849389,
+        "oilseed_rape": 230776.51520917262,
+        "spring_barley": 997551.7552148995,
+        "spring_wheat": 193012.5569857154,
+        "winter_barley": 258364.92007540312,
+        "winter_oats": 38675.088821854864,
+        "winter_wheat": 2292472.2669275412,
+        "other_crops": 208131.5177758783,
+        "grassland": 1600096.4907751866,
+        "woodland": 1290987.4045890556
+      }
+    }
+  },
+  "1694-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1694-river": 0.0,
+        "1703-gw": 3896.825129160829,
+        "1681-gw": 0,
+        "1221-gw": 0,
+        "1897-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1703-gw": 0,
+        "1694-river": 0
+      }
+    }
+  },
+  "1694-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "field_beans": 29707.490065880032,
+        "spring_barley": 88234.02012637217,
+        "spring_wheat": 75090.75297451354,
+        "winter_barley": 8409.837611329403,
+        "winter_oats": 88415.78325021,
+        "winter_wheat": 615841.907153602,
+        "other_crops": 80194.68684880977,
+        "grassland": 2699707.291372969,
+        "woodland": 915791.9280560273
+      }
+    }
+  },
+  "1695-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1695-river": 0,
+        "1704-gw": 7976.885334805283,
+        "1897-gw": 0,
+        "1821-gw": 879.7198520709402,
+        "1818-gw": 3309.4499330558674,
+        "1703-gw": 313.66329588518863,
+        "1683-gw": 4512.927518033749,
+        "1701-gw": 651.8051419108374
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1683-gw": 0,
+        "1701-gw": 0,
+        "1703-gw": 0,
+        "1704-gw": 0,
+        "1818-gw": 0,
+        "1821-gw": 0,
+        "1695-river": 0
+      }
+    }
+  },
+  "1695-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 14307.262214280789,
+        "field_beans": 43208.30777147476,
+        "oilseed_rape": 161863.6129596899,
+        "spring_barley": 152709.18676193888,
+        "spring_wheat": 16810.674856369827,
+        "winter_barley": 166232.95592217354,
+        "winter_wheat": 626847.5904528074,
+        "other_crops": 274247.7146026601,
+        "grassland": 2052667.0703123137,
+        "woodland": 768128.25191289
+      }
+    }
+  },
+  "1697-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1697-river": 0,
+        "1822-gw": 326.82628849345826,
+        "1702-gw": 0,
+        "1819-gw": 582.3822947673971
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1702-gw": 457.41748676744436,
+        "1819-gw": 0,
+        "1822-gw": 0,
+        "1697-river": 0.0
+      }
+    }
+  },
+  "1697-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "beet": 20141.595535434073,
+        "field_beans": 48734.787706836294,
+        "oilseed_rape": 222728.39249112143,
+        "peas": 58224.65513976719,
+        "spring_wheat": 17985.62416531111,
+        "winter_barley": 192486.02304601076,
+        "winter_wheat": 1353247.336424689,
+        "other_crops": 27220.37035658149,
+        "grassland": 442386.7507982167,
+        "woodland": 285690.63482273254
+      }
+    }
+  },
+  "1700-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1700-river": 10.031989779099781,
+        "1703-gw": 0,
+        "1702-gw": 917.5099082425872,
+        "1704-gw": 2175.055150173358,
+        "1892-gw": 2570.1034607282936
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1702-gw": 0,
+        "1703-gw": 5534.086175078611,
+        "1704-gw": 0,
+        "1892-gw": 0,
+        "1700-river": 0
+      }
+    }
+  },
+  "1700-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "beet": 156922.70947416965,
+        "field_beans": 95774.91303811775,
+        "oilseed_rape": 256259.77934945512,
+        "peas": 882.4405656545082,
+        "spring_barley": 17877.197759718805,
+        "spring_wheat": 18484.54641269861,
+        "winter_barley": 97658.5427341704,
+        "winter_oats": 39395.89338988581,
+        "winter_wheat": 1416439.9243183704,
+        "other_crops": 31888.980646637927,
+        "grassland": 281827.42354697123,
+        "woodland": 293070.0937660245
+      }
+    }
+  },
+  "1701-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1701-river": 0,
+        "1683-gw": 9622.295356171859,
+        "1684-gw": 2589.4925092951785,
+        "1685-gw": 11908.278707611951,
+        "1818-gw": 0,
+        "1695-gw": 0,
+        "1823-gw": 7395.171946411323,
+        "1701-urbanhydro": 25949.37525751762
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1683-gw": 0,
+        "1684-gw": 0,
+        "1685-gw": 0,
+        "1695-gw": 651.8051419108374,
+        "1818-gw": 2209.264777410887,
+        "1823-gw": 0,
+        "1701-river": 34316.17714107062
+      }
+    }
+  },
+  "1701-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 22959.914975841748,
+        "field_beans": 377995.52456765034,
+        "oilseed_rape": 536859.507796795,
+        "peas": 282298.5409261504,
+        "spring_barley": 1265649.8149905028,
+        "spring_wheat": 280350.5815702681,
+        "winter_barley": 2058444.4957220112,
+        "winter_oats": 310109.1762614664,
+        "winter_wheat": 5071587.027677747,
+        "other_crops": 280510.2055230783,
+        "grassland": 5852963.621860277,
+        "woodland": 4139994.4444763754
+      }
+    }
+  },
+  "1702-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1702-river": 0,
+        "1697-gw": 457.41748676744436,
+        "1700-gw": 0,
+        "1819-gw": 911.7797747797216,
+        "1822-gw": 646.5115024267824,
+        "1703-gw": 0,
+        "1820-gw": 1914.535610552589,
+        "1892-gw": 3224.1058089248077
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1697-gw": 0,
+        "1700-gw": 934.2080477815363,
+        "1703-gw": 4773.709996041981,
+        "1819-gw": 0,
+        "1820-gw": 0,
+        "1822-gw": 0,
+        "1892-gw": 0,
+        "1702-river": 8644.332752508266
+      }
+    }
+  },
+  "1702-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 32573.478995612044,
+        "beet": 89808.17026656804,
+        "field_beans": 274865.55108508375,
+        "oilseed_rape": 128569.58899423442,
+        "spring_barley": 239889.66066972885,
+        "spring_wheat": 127955.17340752496,
+        "winter_barley": 40644.35666079971,
+        "winter_wheat": 2690879.126076077,
+        "other_crops": 361194.6720036927,
+        "grassland": 2004139.9919706364,
+        "woodland": 842243.5319149405
+      }
+    }
+  },
+  "1703-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1703-river": 124.45051229604793,
+        "1700-gw": 5534.086175078611,
+        "1694-gw": 0,
+        "1704-gw": 4684.028007443009,
+        "1702-gw": 4773.709996041981,
+        "1897-gw": 0,
+        "1695-gw": 0,
+        "1822-gw": 473.96152425458854
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1694-gw": 3926.8270836648167,
+        "1695-gw": 306.2861468809903,
+        "1700-gw": 0,
+        "1702-gw": 0,
+        "1704-gw": 0,
+        "1822-gw": 0,
+        "1703-river": 0
+      }
+    }
+  },
+  "1703-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 16572.160540151566,
+        "beet": 204726.53164662668,
+        "field_beans": 137990.55368210093,
+        "oilseed_rape": 578788.2434901218,
+        "spring_barley": 144620.78994957762,
+        "spring_wheat": 4566.128912301644,
+        "winter_barley": 364292.0378877574,
+        "winter_oats": 20740.409416387673,
+        "winter_wheat": 4140257.11081,
+        "other_crops": 349614.5998056439,
+        "grassland": 2402155.218646645,
+        "woodland": 1381451.4595240413
+      }
+    }
+  },
+  "1704-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1704-river": 0,
+        "1700-gw": 0,
+        "1821-gw": 10034.461628201592,
+        "1703-gw": 0,
+        "1695-gw": 0,
+        "1892-gw": 4782.863018870453
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1695-gw": 7976.885334805283,
+        "1700-gw": 2220.0422077060475,
+        "1703-gw": 4684.028007443009,
+        "1821-gw": 0,
+        "1892-gw": 0,
+        "1704-river": 2599.381626362504
+      }
+    }
+  },
+  "1704-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 28268.640978398926,
+        "beet": 39501.76429776816,
+        "field_beans": 165977.3368726328,
+        "oilseed_rape": 619361.1195971471,
+        "peas": 81534.5691011714,
+        "spring_barley": 744028.8331104123,
+        "winter_barley": 685769.445061622,
+        "winter_oats": 99165.70805491577,
+        "winter_wheat": 3975990.4277100433,
+        "other_crops": 150639.02475338575,
+        "grassland": 1140253.9545174376,
+        "woodland": 1115555.2084003172
+      }
+    }
+  },
+  "1818-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1818-river": 0,
+        "1821-gw": 2305.273596408949,
+        "1684-gw": 3106.280767022338,
+        "1893-gw": 8488.716414499397,
+        "1695-gw": 0,
+        "1896-gw": 6442.764739118898,
+        "1701-gw": 2209.264777410887,
+        "1818-urbanhydro": 8069.184470285276
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1684-gw": 0,
+        "1695-gw": 3309.4499330558674,
+        "1701-gw": 0,
+        "1821-gw": 0,
+        "1893-gw": 0,
+        "1896-gw": 0,
+        "1818-river": 81914.90369825556
+      }
+    }
+  },
+  "1818-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 69688.50344073422,
+        "beet": 92550.99017481839,
+        "field_beans": 432486.76327245974,
+        "oilseed_rape": 1071643.219999145,
+        "peas": 38580.738456813735,
+        "spring_barley": 944110.8653391208,
+        "spring_wheat": 229455.1362959229,
+        "winter_barley": 1195451.5662375535,
+        "winter_oats": 661601.0306097857,
+        "winter_wheat": 5107788.093091076,
+        "other_crops": 282941.31295783515,
+        "grassland": 2764820.366016955,
+        "woodland": 2821551.422289219
+      }
+    }
+  },
+  "1819-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1819-river": 0.0,
+        "1697-gw": 0,
+        "1822-gw": 0,
+        "1820-gw": 598.6766592972754,
+        "1686-gw": 636.4382597105805,
+        "1702-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1686-gw": 0,
+        "1697-gw": 591.7689115121865,
+        "1702-gw": 911.7797747797216,
+        "1820-gw": 0,
+        "1822-gw": 411.7778735257696,
+        "1819-river": 0
+      }
+    }
+  },
+  "1819-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "field_beans": 6852.682376809999,
+        "oilseed_rape": 180339.58910091,
+        "spring_barley": 252090.9257059166,
+        "spring_wheat": 15871.170566720213,
+        "winter_barley": 136094.26426962696,
+        "winter_oats": 6180.754283689173,
+        "winter_wheat": 1024698.206077444,
+        "other_crops": 45096.3278598632,
+        "grassland": 912157.4622984192,
+        "woodland": 837179.9631873888
+      }
+    }
+  },
+  "1820-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1820-river": 0,
+        "1892-gw": 2032.3264342458597,
+        "1819-gw": 0,
+        "1686-gw": 0,
+        "1895-gw": 11021.264044839196,
+        "1702-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1686-gw": 140.54550015757766,
+        "1702-gw": 1914.535610552589,
+        "1819-gw": 595.8195921523671,
+        "1892-gw": 0,
+        "1895-gw": 0,
+        "1820-river": 7792.713679319805
+      }
+    }
+  },
+  "1820-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "field_beans": 65393.65262606821,
+        "oilseed_rape": 358090.4086309513,
+        "spring_barley": 40577.4462838593,
+        "spring_wheat": 88040.44607746937,
+        "winter_barley": 810636.1047872816,
+        "winter_oats": 141047.46382739124,
+        "winter_wheat": 2237909.298063331,
+        "other_crops": 20217.74689847675,
+        "grassland": 1040244.5812548156,
+        "woodland": 632002.3817434984
+      }
+    }
+  },
+  "1821-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1821-river": 0,
+        "1704-gw": 0,
+        "1818-gw": 0,
+        "1695-gw": 0,
+        "1892-gw": 28.68926846887877,
+        "1896-gw": 6054.650336651502,
+        "1894-gw": 10233.242203336196,
+        "1821-urbanhydro": 8249.311824716562
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1695-gw": 879.7198520709402,
+        "1704-gw": 10036.724468746315,
+        "1818-gw": 2282.44098866463,
+        "1892-gw": 17.816419913336635,
+        "1894-gw": 0,
+        "1896-gw": 0,
+        "1821-river": 8685.475012225965
+      }
+    }
+  },
+  "1821-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 55610.72384235855,
+        "beet": 134848.8254790975,
+        "field_beans": 400860.650010125,
+        "oilseed_rape": 174362.6684593505,
+        "peas": 30619.340865487844,
+        "spring_barley": 1029075.4589442936,
+        "spring_wheat": 209088.9349770673,
+        "winter_barley": 333079.1132737782,
+        "winter_oats": 824272.9763946722,
+        "winter_wheat": 3522850.3812183873,
+        "other_crops": 253333.16522880364,
+        "grassland": 2164127.387575693,
+        "woodland": 1819997.9789728564
+      }
+    }
+  },
+  "1822-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1822-river": 0.4538688181535861,
+        "1697-gw": 0,
+        "1819-gw": 411.7778735257696,
+        "1702-gw": 0,
+        "1686-gw": 534.4894731315381,
+        "1703-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1686-gw": 0,
+        "1697-gw": 318.9467471769574,
+        "1702-gw": 646.5115024267824,
+        "1703-gw": 473.96152425458854,
+        "1819-gw": 0,
+        "1822-river": 0
+      }
+    }
+  },
+  "1822-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "beet": 183489.34297882064,
+        "field_beans": 276112.8088611533,
+        "oilseed_rape": 612851.4380036256,
+        "peas": 227379.6198653774,
+        "potatoes": 79663.69888115721,
+        "spring_barley": 178895.90524377328,
+        "spring_wheat": 96623.14283876869,
+        "winter_barley": 539473.0770317608,
+        "winter_oats": 308601.8671705802,
+        "winter_wheat": 7642580.587104236,
+        "other_crops": 199746.6961145102,
+        "grassland": 2404832.7966688443,
+        "woodland": 2002137.2070877429
+      }
+    }
+  },
+  "1823-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1823-river": 0.036768036054720496,
+        "1685-gw": 0,
+        "1701-gw": 0,
+        "1683-gw": 0,
+        "1823-urbanhydro": 98973.76676613957
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1683-gw": 2355.5039662003505,
+        "1685-gw": 2593.13535820021,
+        "1701-gw": 7395.171946411323,
+        "1823-river": 0
+      }
+    }
+  },
+  "1823-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 129247.24949781381,
+        "field_beans": 43544.744319853184,
+        "oilseed_rape": 87607.73878136228,
+        "spring_barley": 217660.8456420459,
+        "spring_wheat": 29794.87031254761,
+        "winter_barley": 251774.2107932738,
+        "winter_oats": 24947.133129720474,
+        "winter_wheat": 1114558.4553209206,
+        "other_crops": 129674.29995905426,
+        "grassland": 3515217.1611079914,
+        "woodland": 834645.4062677461
+      }
+    }
+  },
+  "1892-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1892-river": 44.803424364109304,
+        "1820-gw": 0,
+        "1895-gw": 1949.6828899935265,
+        "1821-gw": 7.989510821309902,
+        "1894-gw": 1222.5221572049666,
+        "1702-gw": 0,
+        "1704-gw": 0,
+        "1700-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1700-gw": 2581.282941501394,
+        "1702-gw": 3224.1058089248077,
+        "1704-gw": 4782.863018870453,
+        "1820-gw": 2032.3264342458597,
+        "1821-gw": 28.68926846887877,
+        "1894-gw": 0,
+        "1895-gw": 0,
+        "1892-river": 0
+      }
+    }
+  },
+  "1892-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 89885.21569173783,
+        "field_beans": 476279.25595659926,
+        "oilseed_rape": 639117.9244305629,
+        "peas": 235716.15390032736,
+        "spring_barley": 1220826.8206538763,
+        "spring_wheat": 787132.2694311048,
+        "winter_barley": 931479.1492906917,
+        "winter_oats": 9175.613993603509,
+        "winter_wheat": 6518969.113770669,
+        "other_crops": 414760.6259281946,
+        "grassland": 3654972.6694859387,
+        "woodland": 2189084.532407067
+      }
+    }
+  },
+  "1893-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1893-river": 6.51002500973448,
+        "1896-gw": 1589.3836824649488,
+        "1684-gw": 626.6731692948784,
+        "1818-gw": 0,
+        "1893-urbanhydro": 8127.758345480586
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1684-gw": 0,
+        "1818-gw": 8488.716414499397,
+        "1896-gw": 0,
+        "1893-river": 0
+      }
+    }
+  },
+  "1893-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 32861.741805230406,
+        "beet": 44339.80080313815,
+        "field_beans": 286277.0928454877,
+        "oilseed_rape": 911221.2308890837,
+        "spring_barley": 1512404.292260745,
+        "spring_wheat": 1153792.7005098315,
+        "winter_barley": 580507.077295008,
+        "winter_oats": 664042.0654984063,
+        "winter_wheat": 6701403.19203732,
+        "other_crops": 522549.7510963009,
+        "grassland": 3350008.2331256815,
+        "woodland": 2277504.3577982266
+      }
+    }
+  },
+  "1894-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1894-river": 0.26807087833667254,
+        "1896-gw": 0,
+        "1895-gw": 1319.6016302121618,
+        "1892-gw": 0,
+        "1821-gw": 0
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1821-gw": 10233.242203336196,
+        "1892-gw": 1239.8914860429984,
+        "1895-gw": 0,
+        "1896-gw": 1649.3873153541435,
+        "1894-river": 0
+      }
+    }
+  },
+  "1894-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 311887.65743962233,
+        "beet": 171068.67057293217,
+        "field_beans": 378306.8464906591,
+        "oilseed_rape": 475497.0994448811,
+        "peas": 111681.90865003478,
+        "spring_barley": 607440.0617832413,
+        "spring_wheat": 116776.74869462271,
+        "winter_barley": 256293.7790126738,
+        "winter_oats": 389219.88465347834,
+        "winter_wheat": 7023734.253509833,
+        "other_crops": 149370.4761501589,
+        "grassland": 1352004.88633521,
+        "woodland": 1013448.2369836931
+      }
+    }
+  },
+  "1895-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1895-river": 0,
+        "1894-gw": 0,
+        "1820-gw": 0,
+        "1892-gw": 0,
+        "1686-gw": 0,
+        "1895-gw-exhead": 0,
+        "1895-urbanhydro": 4268.6203281873795
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1686-gw": 2003.3317673092984,
+        "1820-gw": 11021.264044839196,
+        "1892-gw": 1979.9966191988178,
+        "1894-gw": 1340.526296540625,
+        "1895-gw-exhead": 1103.5654916511776,
+        "1895-river": 6379.974559983582
+      }
+    }
+  },
+  "1895-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "beet": 82424.08595251742,
+        "field_beans": 147525.22911368462,
+        "oilseed_rape": 1028698.7069963125,
+        "spring_barley": 815402.4030674201,
+        "spring_wheat": 452423.00567533536,
+        "winter_barley": 383093.84389653313,
+        "winter_oats": 57662.63606794077,
+        "winter_wheat": 5989881.816692746,
+        "other_crops": 24729.276763380174,
+        "grassland": 828224.0676624869,
+        "woodland": 684088.53688625
+      }
+    }
+  },
+  "1896-gw": {
+    "{k: v.volume for k ,v in self.state.external_inflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1896-river": 0.9474254400047026,
+        "1894-gw": 1649.3873153541435,
+        "1893-gw": 0,
+        "1818-gw": 0,
+        "1821-gw": 0,
+        "1896-urbanhydro": 6951.323128719855
+      }
+    },
+    "{k: v.volume for k ,v in self.state.external_outflows.items()}": {
+      "2000-10-28T00:00:00": {
+        "1818-gw": 6442.764739118898,
+        "1821-gw": 6054.650336651502,
+        "1893-gw": 1596.8507455809854,
+        "1894-gw": 0,
+        "1896-river": 0
+      }
+    }
+  },
+  "1896-ruralhydro": {
+    "{v._name: v.soil.storage.volume for v in self.state.landunits}": {
+      "2000-10-28T00:00:00": {
+        "maize": 923531.1297285159,
+        "beet": 126417.06400212055,
+        "field_beans": 258867.15290654698,
+        "oilseed_rape": 513143.26242182695,
+        "peas": 22310.03848692133,
+        "spring_barley": 457814.7078418612,
+        "spring_wheat": 337142.4764702332,
+        "winter_barley": 451071.51245477493,
+        "winter_oats": 501951.4521161229,
+        "winter_wheat": 5519458.7587308865,
+        "other_crops": 312361.9086926392,
+        "grassland": 1669899.5840420523,
+        "woodland": 941196.6315108949
+      }
+    }
+  }
+}

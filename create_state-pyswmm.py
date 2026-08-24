@@ -54,7 +54,7 @@ def _swmm_subprocess_entry(module_file, patched_path, cmd_queue, res_queue,
             elif cmd['command'] == 'step':
                 for gage_id, val in cmd.get('rainfall', {}).items():
                     sim._model.setGagePrecip(str(gage_id), float(val))
-                
+
                 for node_id, val in cmd.get('inflow', {}).items():
                     if float(val) > 0:
                         sim._model.setNodeInflow(str(node_id), float(val))
@@ -70,12 +70,15 @@ def _swmm_subprocess_entry(module_file, patched_path, cmd_queue, res_queue,
                         step_error = True
                         break
                 
+                # 循环结束后打印
+                print(f"  [SubProcess] 步完成: time={sim.current_time}, substeps={substeps}, step_error={step_error}", flush=True)
+                
                 total_substeps += substeps
                 end_reached = step_error or sim.current_time >= sim.end_time
                 
                 if end_reached:
                     sim_ended = True
-                
+
                 outfall_flow = 0.0
                 if not step_error and outfall_ids:
                     nodes = pyswmm.Nodes(sim)
@@ -276,7 +279,7 @@ def _prepare_patched_inp(self):
         'START_DATE': start_date, 'START_TIME': start_time_str,
         'END_DATE': end_date, 'END_TIME': end_time_str,
         'ROUTING_STEP': routing_step_str, 'REPORT_STEP': report_step_str,
-        'REPORT_START_DATE': start_date, 'REPORT_START_TIME': start_time_str
+        'REPORT_START_DATE': start_date, 'REPORT_START_TIME': start_time_str,
     }
     
     lines = content.split('\n')
@@ -352,7 +355,7 @@ def _start_subprocess(self, patched_path):
 def _send_command(self):
     # 惰性初始化
     if not self._started:
-        self._parse_inp()
+        # self._parse_inp()
         patched_path = self._prepare_patched_inp()
         self._start_subprocess(patched_path)
     
@@ -389,6 +392,7 @@ def _receive_result(self):
     
     self.outfall_flow_rate = result.get('outfall_flow', 0.0)
     self.total_outflow_volume = result.get('outfall_volume', 0.0)
+    print(f"  📥 [{self._name}] 赋值后: outfall_flow_rate={self.outfall_flow_rate}, total_outflow_volume={self.total_outflow_volume}")
 
     if result.get('end_reached', False):
         self._finished = True
@@ -422,12 +426,16 @@ def _cleanup_subprocess(self):
 # 注册行为
 # ====================================================================
 statetemplate.add_behaviours(
+    behaviour_type='initialise_behaviours',
+    behaviours=[_parse_inp]
+)
+statetemplate.add_behaviours(
     behaviour_type='run_behaviours',
     behaviours=[_send_command, _receive_result]
 )
 statetemplate.add_behaviours(
     behaviour_type='auxiliary_behaviours',
-    behaviours=[_parse_inp, _prepare_patched_inp, _start_subprocess, _cleanup_subprocess]
+    behaviours=[_prepare_patched_inp, _start_subprocess, _cleanup_subprocess]
 )
 
 statetemplate.dep_manager.register('pyswmm', 'pyswmm')

@@ -1,51 +1,6 @@
 # Auto-generated behaviors file
 # User-defined functions extracted from template
 
-def _send_command(self):
-    # 惰性初始化
-    if not self._started:
-        self._parse_inp()
-        patched_path = self._prepare_patched_inp()
-        self._start_subprocess(patched_path)
-    
-    if self._finished:
-        return
-    
-    if self.rainfall:
-        invalid = set(self.rainfall.keys()) - self._valid_gage_ids
-        if invalid:
-            raise KeyError(f"[{self._name}] 无效雨量计ID: {sorted(invalid)}")
-    if self.inflow:
-        invalid = set(self.inflow.keys()) - self._valid_node_ids
-        if invalid:
-            raise KeyError(f"[{self._name}] 无效节点ID: {sorted(invalid)}")
-    
-    self._cmd_queue.put({
-        'command': 'step',
-        'rainfall': self.rainfall or {},
-        'inflow': self.inflow or {}
-    })
-    print(f"  📤 [{self._name}] 发送 step 命令, rainfall={self.rainfall}, inflow={self.inflow}")
-
-def _receive_result(self):
-    if self._finished or not self._started:
-        return
-    
-    result = self._res_queue.get(timeout=120)
-    print(f"  📥 [{self._name}] 收到结果: status={result.get('status')}, flow={result.get('outfall_flow')}")
-
-    if result['status'] == 'error':
-        self._cleanup_subprocess()
-        raise RuntimeError(f"[{self._name}] 子进程错误: {result.get('message')}")
-    
-    self.outfall_flow_rate = result.get('outfall_flow', 0.0)
-    self.total_outflow_volume = result.get('outfall_volume', 0.0)
-
-    if result.get('end_reached', False):
-        self._finished = True
-        self._cleanup_subprocess()
-        print(f"  🏁 [{self._name}] 模拟完成")
-
 def _parse_inp(self):
     with open(self.inp_file_path, 'r') as f:
         content = f.read()
@@ -84,6 +39,52 @@ def _parse_inp(self):
     if not self._outfall_ids:
         raise ValueError(f"[{self._name}] INP 中未找到出水口")
 
+def _send_command(self):
+    # 惰性初始化
+    if not self._started:
+        # self._parse_inp()
+        patched_path = self._prepare_patched_inp()
+        self._start_subprocess(patched_path)
+    
+    if self._finished:
+        return
+    
+    if self.rainfall:
+        invalid = set(self.rainfall.keys()) - self._valid_gage_ids
+        if invalid:
+            raise KeyError(f"[{self._name}] 无效雨量计ID: {sorted(invalid)}")
+    if self.inflow:
+        invalid = set(self.inflow.keys()) - self._valid_node_ids
+        if invalid:
+            raise KeyError(f"[{self._name}] 无效节点ID: {sorted(invalid)}")
+    
+    self._cmd_queue.put({
+        'command': 'step',
+        'rainfall': self.rainfall or {},
+        'inflow': self.inflow or {}
+    })
+    print(f"  📤 [{self._name}] 发送 step 命令, rainfall={self.rainfall}, inflow={self.inflow}")
+
+def _receive_result(self):
+    if self._finished or not self._started:
+        return
+    
+    result = self._res_queue.get(timeout=120)
+    print(f"  📥 [{self._name}] 收到结果: status={result.get('status')}, flow={result.get('outfall_flow')}")
+
+    if result['status'] == 'error':
+        self._cleanup_subprocess()
+        raise RuntimeError(f"[{self._name}] 子进程错误: {result.get('message')}")
+    
+    self.outfall_flow_rate = result.get('outfall_flow', 0.0)
+    self.total_outflow_volume = result.get('outfall_volume', 0.0)
+    print(f"  📥 [{self._name}] 赋值后: outfall_flow_rate={self.outfall_flow_rate}, total_outflow_volume={self.total_outflow_volume}")
+
+    if result.get('end_reached', False):
+        self._finished = True
+        self._cleanup_subprocess()
+        print(f"  🏁 [{self._name}] 模拟完成")
+
 def _prepare_patched_inp(self):
     with open(self.inp_file_path, 'r') as f:
         content = f.read()
@@ -112,7 +113,7 @@ def _prepare_patched_inp(self):
         'START_DATE': start_date, 'START_TIME': start_time_str,
         'END_DATE': end_date, 'END_TIME': end_time_str,
         'ROUTING_STEP': routing_step_str, 'REPORT_STEP': report_step_str,
-        'REPORT_START_DATE': start_date, 'REPORT_START_TIME': start_time_str
+        'REPORT_START_DATE': start_date, 'REPORT_START_TIME': start_time_str,
     }
     
     lines = content.split('\n')
@@ -237,7 +238,7 @@ def _swmm_subprocess_entry(module_file, patched_path, cmd_queue, res_queue,
             elif cmd['command'] == 'step':
                 for gage_id, val in cmd.get('rainfall', {}).items():
                     sim._model.setGagePrecip(str(gage_id), float(val))
-                
+
                 for node_id, val in cmd.get('inflow', {}).items():
                     if float(val) > 0:
                         sim._model.setNodeInflow(str(node_id), float(val))
@@ -253,12 +254,15 @@ def _swmm_subprocess_entry(module_file, patched_path, cmd_queue, res_queue,
                         step_error = True
                         break
                 
+                # 循环结束后打印
+                print(f"  [SubProcess] 步完成: time={sim.current_time}, substeps={substeps}, step_error={step_error}", flush=True)
+                
                 total_substeps += substeps
                 end_reached = step_error or sim.current_time >= sim.end_time
                 
                 if end_reached:
                     sim_ended = True
-                
+
                 outfall_flow = 0.0
                 if not step_error and outfall_ids:
                     nodes = pyswmm.Nodes(sim)

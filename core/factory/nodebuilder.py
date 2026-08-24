@@ -152,8 +152,31 @@ class NodeBuilder:
                 # 更新时间 - 在各自state里
                 self.state.t += timedelta(seconds = self.state.delta_t)
                 
+                # # 如果self.name == 'river', 打印self.iomanager，如果里面的value有volume属性，打印
+                # if 'river' in self.name:
+                #     print('更新后时间：{self.state.t}')
+                #     for attr, records in self.iomanager.input_records.items():
+                #         for key, value in records.items():
+                #             if isinstance(value, dict):
+                #                 for k, v in value.items():
+                #                     if hasattr(v, 'volume'):
+                #                         print(f"  [{self.name}] {attr}[{key}][{k}].volume = {v.volume}")
+                #             elif hasattr(value, 'volume'):
+                #                 print(f"  [{self.name}] {attr}[{key}].volume = {value.volume}")
+                
                 # 重置self.iomanager输入输出记录
                 self.iomanager.IO_reset()
+                
+                # # 如果self.name == 'river', 打印self.iomanager，如果里面的value有volume属性，打印
+                # if 'river' in self.name:
+                #     for attr, records in self.iomanager.input_records.items():
+                #         for key, value in records.items():
+                #             if isinstance(value, dict):
+                #                 for k, v in value.items():
+                #                     if hasattr(v, 'volume'):
+                #                         print(f"  [{self.name}] AFTER RESET {attr}[{key}][{k}].volume = {v.volume}")
+                #             elif hasattr(value, 'volume'):
+                #                 print(f"  [{self.name}] AFTER RESET {attr}[{key}].volume = {value.volume}")
             
             # ------------------------------ 信息传递
             def add_arcs(self, arcs: List[Arc]):

@@ -119,7 +119,10 @@ attrs:
       doc: 模拟结束时间
 class_attrs: {}
 behaviours:
-  initialise_behaviours: []
+  initialise_behaviours:
+  - __callable__: true
+    module: lib.nodes.pyswmm_module.state_template
+    qualname: _parse_inp
   run_behaviours:
   - __callable__: true
     module: lib.nodes.pyswmm_module.state_template
@@ -128,9 +131,6 @@ behaviours:
     module: lib.nodes.pyswmm_module.state_template
     qualname: _receive_result
   auxiliary_behaviours:
-  - __callable__: true
-    module: lib.nodes.pyswmm_module.state_template
-    qualname: _parse_inp
   - __callable__: true
     module: lib.nodes.pyswmm_module.state_template
     qualname: _prepare_patched_inp

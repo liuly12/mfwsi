@@ -638,7 +638,7 @@ with open(r'upperlea\middlefidelity\upper_lea_config.yaml', 'r', encoding='utf-8
     upper_lea_config = yaml.full_load(f)
 
 start_time = '2000-01-01 00:00:00'
-end_time = '2015-12-31 00:00:00'
+end_time = '2006-12-31 00:00:00'
 
 SAVE_CONFIGS = {
     'ruralhydro': ['surface_runoff.volume', 'subsurface_runoff.volume', 'percolation.volume'],
@@ -776,7 +776,7 @@ iotemplate = IOTemplate()
 # input requests
 requests = []
 def update_river_stage(attr_records, auxiliary_attrs):
-    depth = list(attr_records.values())[-1]['depth']
+    depth = 0 #!!!list(attr_records.values())[-1]['depth']!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     riv_data = auxiliary_attrs['riv_data']  # [(cellid, stage, cond, rbot), ...]
 
     new_riv_data = []

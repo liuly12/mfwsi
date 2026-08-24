@@ -147,18 +147,29 @@ nrfa_filtered = nrfa_filtered.set_index('id')
 nrfa_filtered['nse'] = metric_df['nse'].round(2)
 nrfa_filtered = nrfa_filtered.reset_index()
 
+# def nse_group(val):
+#     if pd.isna(val): return '< 0'
+#     if val >= 0.7: return '>= 0.7'
+#     if val >= 0.6: return '0.6 - 0.7'
+#     if val >= 0.5: return '0.5 - 0.6'
+#     if val >= 0.4: return '0.4 - 0.5'
+#     if val >= 0: return '0 - 0.4'
+#     return '< 0'
+
+# group_colors = {
+#     '>= 0.7': 'darkgreen', '0.6 - 0.7': 'green', '0.5 - 0.6': 'lightgreen',
+#     '0.4 - 0.5': 'yellow', '0 - 0.4': 'orange', '< 0': 'red',
+# }
 def nse_group(val):
     if pd.isna(val): return '< 0'
     if val >= 0.7: return '>= 0.7'
     if val >= 0.6: return '0.6 - 0.7'
     if val >= 0.5: return '0.5 - 0.6'
-    if val >= 0.4: return '0.4 - 0.5'
-    if val >= 0: return '0 - 0.4'
-    return '< 0'
+    return '< 0.5'
 
 group_colors = {
     '>= 0.7': 'darkgreen', '0.6 - 0.7': 'green', '0.5 - 0.6': 'lightgreen',
-    '0.4 - 0.5': 'yellow', '0 - 0.4': 'orange', '< 0': 'red',
+    '< 0.5': 'yellow',
 }
 nrfa_filtered['group'] = nrfa_filtered['nse'].apply(nse_group)
 
@@ -192,10 +203,10 @@ print(f"\n完成! 图表保存在: {figs_dir}")
 df_sim = df_parquet[df_parquet['variable'] == 'inflow.volume'].copy()
 df_sim = df_sim[df_sim['node'] == '1895-river'].set_index('time')
 df_sim = df_parquet[df_parquet['variable'] == 'surface_runoff.volume'].copy()
-df_sim = df_sim[df_sim['node'] == '1821-ruralhydro'].set_index('time')
+df_sim = df_sim[df_sim['node'] == '1683-ruralhydro'].set_index('time')
 df_sim.plot()
 df_sim = df_parquet[df_parquet['variable'] == 'storm_discharge.volume'].copy()
-df_sim = df_sim[df_sim['node'] == '1821-urbanhydro'].set_index('time')
+df_sim = df_sim[df_sim['node'] == '1683-urbanhydro'].set_index('time')
 df_sim.plot()
 
 flux_records_gw_river = []

@@ -1,228 +1,255 @@
 dep_manager:
+  registry:
+    utilities:
+      module_path: core.utilities
+      module_class: ''
+      init_params: {}
+    constants:
+      module_path: core.constants
+      module_class: ''
+      init_params: {}
   __class__: DependencyManager
   __module__: core.dependencymanager
-  registry:
-    constants:
-      init_params: {}
-      module_class: ''
-      module_path: core.constants
-    utilities:
-      init_params: {}
-      module_class: ''
-      module_path: core.utilities
-handler_templates:
-  input_reception:
-    rch_data:
-      RuralHydro||handle_ruralhydro_percolation:
-        __class__: HandlerTemplate
-        __module__: core.templates.iotemplate
-        accepted_info_type: dict
-        auxiliary_attrs:
-        - cell_area
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        from_node_type: RuralHydro
-        handler:
-          __callable__: true
-          module: lib.nodes.gw_mf6.iomanager_template
-          qualname: handle_ruralhydro_percolation
-        handler_name: handle_ruralhydro_percolation
-        handler_type: input_reception
-        self_attr: rch_data
-  output_residue: {}
 request_templates:
   input_enquire:
     riv_data:
       RiverMuskingum||enquire_river_depth:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_input_enquire_allocator
-        auxiliary_attrs:
-        - riv_data
-        collector:
-          __callable__: true
-          module: lib.nodes.gw_mf6.iomanager_template
-          qualname: update_river_stage
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
         request_name: enquire_river_depth
         request_type: input_enquire
         self_attr: riv_data
+        to_node_type: RiverMuskingum
         to_node_spec:
           __python_tuple__: true
           items:
           - depth
-        to_node_type: RiverMuskingum
-  output_order:
-    baseflow:
-      RiverMuskingum||send_baseflow:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
+        distribute_mode: sequential
         allocator:
           __callable__: true
           module: core.templates.iotemplate
-          qualname: RequestTemplate.default_output_order_allocator
-        auxiliary_attrs: []
+          qualname: RequestTemplate.default_input_enquire_allocator
         collector:
           __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: update_river_stage
+        auxiliary_attrs:
+        - riv_data
+        dependencies: []
         dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
           __class__: DependencyManager
           __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+  output_order:
+    baseflow:
+      RiverMuskingum||send_baseflow:
         request_name: send_baseflow
         request_type: output_order
         self_attr: baseflow
+        to_node_type: RiverMuskingum
         to_node_spec:
           __python_tuple__: true
           items:
           - inflow
           - handle_mf6_baseflow
-        to_node_type: RiverMuskingum
-    lateralflow_in:
-      GroundwaterTank||send_lateralflow_in:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: lib.nodes.gw_mf6.iomanager_template
-          qualname: add_self_name_in
-        auxiliary_attrs:
-        - _name
-        collector:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
         distribute_mode: sequential
-        request_name: send_lateralflow_in
-        request_type: output_order
-        self_attr: lateralflow_in
-        to_node_spec:
-          __python_tuple__: true
-          items:
-          - well_fluxes
-          - handle_gwmf6_lateralflow_in
-        to_node_type: GroundwaterTank
-    lateralflow_out:
-      GroundwaterTank||send_lateralflow_out:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
-        allocator:
-          __callable__: true
-          module: lib.nodes.gw_mf6.iomanager_template
-          qualname: add_self_name_out
-        auxiliary_attrs:
-        - _name
-        collector:
-          __callable__: true
-          module: core.templates.iotemplate
-          qualname: RequestTemplate.default_sequential_output_order_collector
-        dep_manager:
-          __class__: DependencyManager
-          __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
-        request_name: send_lateralflow_out
-        request_type: output_order
-        self_attr: lateralflow_out
-        to_node_spec:
-          __python_tuple__: true
-          items:
-          - external_inflows
-          - handle_gwmf6_lateralflow_out
-        to_node_type: GroundwaterTank
-    leakage:
-      RiverMuskingum||acquire_leakage:
-        __class__: RequestTemplate
-        __module__: core.templates.iotemplate
         allocator:
           __callable__: true
           module: core.templates.iotemplate
           qualname: RequestTemplate.default_output_order_allocator
-        auxiliary_attrs: []
         collector:
           __callable__: true
           module: core.templates.iotemplate
           qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
         dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
           __class__: DependencyManager
           __module__: core.dependencymanager
-          registry:
-            constants:
-              init_params: {}
-              module_class: ''
-              module_path: core.constants
-            utilities:
-              init_params: {}
-              module_class: ''
-              module_path: core.utilities
-        dependencies: []
-        distribute_mode: sequential
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+    leakage:
+      RiverMuskingum||acquire_leakage:
         request_name: acquire_leakage
         request_type: output_order
         self_attr: leakage
+        to_node_type: RiverMuskingum
         to_node_spec:
           __python_tuple__: true
           items:
           - attempted_seepage
           - handle_mf6_leakage
-        to_node_type: RiverMuskingum
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+    lateralflow_in:
+      GroundwaterTank||send_lateralflow_in:
+        request_name: send_lateralflow_in
+        request_type: output_order
+        self_attr: lateralflow_in
+        to_node_type: GroundwaterTank
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - well_fluxes
+          - handle_gwmf6_lateralflow_in
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: add_self_name_in
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs:
+        - _name
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+    lateralflow_out:
+      GroundwaterTank||send_lateralflow_out:
+        request_name: send_lateralflow_out
+        request_type: output_order
+        self_attr: lateralflow_out
+        to_node_type: GroundwaterTank
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - external_inflows
+          - handle_gwmf6_lateralflow_out
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: add_self_name_out
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs:
+        - _name
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
+handler_templates:
+  input_reception:
+    rch_data:
+      RuralHydro||handle_ruralhydro_percolation:
+        handler_name: handle_ruralhydro_percolation
+        handler_type: input_reception
+        self_attr: rch_data
+        handler:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: handle_ruralhydro_percolation
+        from_node_type: RuralHydro
+        accepted_info_type: dict
+        auxiliary_attrs:
+        - cell_area
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: HandlerTemplate
+        __module__: core.templates.iotemplate
+      UrbanHydro||handle_urbanhydro_leakage:
+        handler_name: handle_urbanhydro_leakage
+        handler_type: input_reception
+        self_attr: rch_data
+        handler:
+          __callable__: true
+          module: lib.nodes.gw_mf6.iomanager_template
+          qualname: handle_urbanhydro_leakage
+        from_node_type: UrbanHydro
+        accepted_info_type: dict
+        auxiliary_attrs:
+        - cell_area
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: HandlerTemplate
+        __module__: core.templates.iotemplate
+  output_residue: {}

@@ -33,6 +33,7 @@ request_templates:
           qualname: transform_rainfall
         auxiliary_attrs:
         - _valid_gage_ids
+        - t
         dependencies: []
         dep_manager:
           registry:
@@ -59,7 +60,7 @@ request_templates:
           __python_tuple__: true
           items:
           - inflow
-          - handle_pyswmm_total_outflow_volume_LPS
+          - handle_pyswmm_total_outflow_volume
         distribute_mode: sequential
         allocator:
           __callable__: true

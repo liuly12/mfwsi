@@ -179,6 +179,7 @@ for i in range(1, len(ordered_cols)):
         ax.axvline(x=dists[i], color='grey', linestyle=':', alpha=0.5)
         prev_col = ordered_cols[i]
 
+ax.set_ylim([0, 160])
 ax.set_xlabel('Distance along river (m)')
 ax.set_ylabel('Elevation (m)')
 ax.set_title('River Profile with Groundwater Head')
@@ -267,7 +268,7 @@ for i, (bid, (r, c)) in enumerate(inside_map.items()):
     
     obs = pd.read_csv(obs_file)
     obs['date'] = pd.to_datetime(obs['date'])
-    obs = obs[obs['date'] >= '2000-01-01']
+    obs = obs[obs['date'].isin(sim_dates)]#obs[obs['date'] >= '2000-01-01']
     
     if len(obs) == 0:
         axes[i].text(0.5, 0.5, f'{bid[:30]}...\n2000年后无数据', ha='center', va='center', transform=axes[i].transAxes)
@@ -434,3 +435,235 @@ for wfdid, nrfa_id in wfdid_to_nrfa.items():
     plt.tight_layout()
     
     print(f"  {nrfa_id} ({wfdid}): NSE={nse:.3f}, KGE={kge:.3f}, PBIAS={pbias:.1f}%")
+###################################################
+# %%
+import json
+
+json_results_dir = r'D:\Huawei\Independent\WatSysInt\5.0\simulation_results_upper_lea_gw.json'
+with open(json_results_dir, 'r') as f:
+    json_data = json.load(f)
+
+# ── 1. 提取 baseflow ──
+baseflow_records = []
+
+for node, node_data in json_data.items():
+    for sub_key, daily_dict in node_data.items():
+        if 'external_outflows' in sub_key:
+            for date_str, outflow_dict in daily_dict.items():
+                for target_node, volume in outflow_dict.items():
+                    if 'river' in target_node:
+                        baseflow_records.append({
+                            'time': pd.to_datetime(date_str),
+                            'node': target_node,
+                            'value': volume
+                        })
+
+if 'gw_mf6' in json_data and 'baseflow' in json_data['gw_mf6']:
+    for date_str, flow_dict in json_data['gw_mf6']['baseflow'].items():
+        for target_node, volume in flow_dict.items():
+            baseflow_records.append({
+                'time': pd.to_datetime(date_str),
+                'node': target_node,
+                'value': volume
+            })
+
+df_baseflow = pd.DataFrame(baseflow_records)
+
+# ── 2. 读取 parquet 中的 outflow ──
+df_parquet = pd.read_parquet(parquet_results_dir)
+df_sim_outflow = df_parquet[df_parquet['variable'] == 'outflow.volume'].copy()
+df_sim_outflow['time'] = pd.to_datetime(df_sim_outflow['time'])
+
+# wfdid → nrfa_id 映射
+wfdid_to_nrfa = {
+    '1823': '38033', '1683': '38018',
+}
+
+# ── 3. 筛选时间范围 ──
+t_start = pd.to_datetime('2000-01-01')
+t_end = pd.to_datetime('2020-12-31')
+
+# ── 4. 逐个站点绘图 + 计算指标 ──
+metric_df = pd.DataFrame(index=wfdid_to_nrfa.values(), 
+                          columns=['nse', 'rmse', 'r', 'kge', 'mape', 'pbias'])
+
+for wfdid, nrfa_id in wfdid_to_nrfa.items():
+    sim_node = f'{wfdid}-river'
+    
+    if sim_node not in df_sim_outflow['node'].unique():
+        print(f"  [WARN] {sim_node} 不在模拟结果中，跳过 {nrfa_id}")
+        continue
+    
+    # 获取模拟总流量
+    sim_flow = df_sim_outflow[df_sim_outflow['node'] == sim_node].set_index('time').loc[t_start:t_end]
+    sim_flow = sim_flow['value'] / 86400
+    
+    # baseflow
+    if sim_node in df_baseflow['node'].unique():
+        sim_bf = df_baseflow[df_baseflow['node'] == sim_node].set_index('time').loc[t_start:t_end]
+        sim_bf = sim_bf['value'] / 86400
+    else:
+        sim_bf = None
+    
+    # ── 观测数据（可选） ──
+    has_obs = True
+    obs_data = val_flows[val_flows['nrfa-id'] == nrfa_id]
+    if len(obs_data) == 0:
+        print(f"  [INFO] {nrfa_id} 不在观测数据中，仅绘制模拟结果")
+        has_obs = False
+        obs = None
+        common_idx = sim_flow.index
+        if sim_bf is not None:
+            common_idx = common_idx.intersection(sim_bf.index)
+        sim = sim_flow.loc[common_idx]
+        if sim_bf is not None:
+            sim_bf = sim_bf.loc[common_idx]
+    else:
+        obs_flow = obs_data.set_index('time')['obs_flow']
+        common_idx = obs_flow.index.intersection(sim_flow.index)
+        
+        # ✅ 即使无交集也不跳过
+        if len(common_idx) < 10:
+            print(f"  [INFO] {nrfa_id} ({wfdid}) 与观测交集不足 ({len(common_idx)})，仅绘制模拟结果")
+            has_obs = False
+            obs = None
+            common_idx = sim_flow.index
+            if sim_bf is not None:
+                common_idx = common_idx.intersection(sim_bf.index)
+        else:
+            obs = obs_flow.loc[common_idx]
+        
+        sim = sim_flow.loc[common_idx]
+        if sim_bf is not None:
+            sim_bf = sim_bf.loc[common_idx]
+    
+    # ✅ 只要有模拟数据就继续（不再检查 common_idx 最小长度）
+    if len(sim) == 0:
+        print(f"  [WARN] {nrfa_id} ({wfdid}) 无模拟数据，跳过")
+        continue
+    
+    # ── 计算指标（仅当有观测且交集足够时） ──
+    if has_obs and obs is not None and len(common_idx) >= 10:
+        obs_vals = obs.values.ravel()
+        sim_vals = sim.values.ravel()
+        
+        nse = 1 - np.sum((obs_vals - sim_vals)**2) / np.sum((obs_vals - obs_vals.mean())**2)
+        rmse = np.sqrt(np.mean((obs_vals - sim_vals)**2))
+        r = np.corrcoef(obs_vals, sim_vals)[0, 1]
+        std_ratio = sim_vals.std() / obs_vals.std() if obs_vals.std() > 0 else 0
+        mean_ratio = sim_vals.mean() / obs_vals.mean() if obs_vals.mean() != 0 else 0
+        kge = 1 - np.sqrt((r - 1)**2 + (std_ratio - 1)**2 + (mean_ratio - 1)**2)
+        mape = np.mean(np.abs((sim_vals - obs_vals) / np.maximum(obs_vals, 1e-6))) * 100
+        pbias = np.sum(sim_vals - obs_vals) / np.sum(obs_vals) * 100 if np.sum(obs_vals) != 0 else np.nan
+        
+        metric_df.loc[nrfa_id] = [nse, rmse, r, kge, mape, pbias]
+        title_str = f'{nrfa_id} ({wfdid}-river)  NSE={nse:.3f}  KGE={kge:.3f}  PBIAS={pbias:.1f}%'
+        ymax = max(obs.max(), obs.max()) * 1.3
+    else:
+        title_str = f'{nrfa_id} ({wfdid}-river)  (无观测数据)'
+        ymax = sim.max() * 1.3
+    
+    # ── 绘图 ──
+    fig, ax = plt.subplots(1, 1, figsize=(18, 5))
+    
+    if has_obs and obs is not None:
+        ax.scatter(obs.index, obs, s=3, c='blue', label='Observed', zorder=2)
+    
+    ax.plot(sim.index, sim, 'r-', label='Simulated (Total)', linewidth=1.5, alpha=0.8)
+    
+    if sim_bf is not None:
+        ax.plot(sim_bf.index, sim_bf, 'g-', label='Simulated (Baseflow)', linewidth=1.5, alpha=0.8)
+    
+    ax.set_xlim([t_start, t_end])
+    ax.set_ylim([0, ymax])
+    ax.set_title(title_str, fontsize=14)
+    ax.set_ylabel('Flow (m³/s)', fontsize=12)
+    ax.legend(fontsize=12)
+    ax.tick_params(labelsize=10)
+    ax.grid(True, alpha=0.3)
+    ax.set_frame_on(False)
+    plt.tight_layout()
+    
+    if has_obs and obs is not None and len(common_idx) >= 10:
+        print(f"  {nrfa_id} ({wfdid}): NSE={nse:.3f}, KGE={kge:.3f}, PBIAS={pbias:.1f}%")
+    else:
+        print(f"  {nrfa_id} ({wfdid}): 仅模拟，无观测")
+# %%
+import flopy
+import numpy as np
+import os
+import pandas as pd
+
+sim_ws = r'D:\Huawei\Independent\WatSysInt\5.0\1823-1683-gw\raw_data\1823-1683-gw'
+
+cbc_file = os.path.join(sim_ws, 'budget.cbc')
+bud = flopy.utils.CellBudgetFile(cbc_file, precision='double')
+
+unique_records = bud.get_unique_record_names()
+
+# ── 累积流量汇总 ──
+cumulative_flows = {}
+
+for rec_name in unique_records:
+    rec_name_str = rec_name.decode() if isinstance(rec_name, bytes) else rec_name
+    
+    if rec_name_str in ['FLOW-JA-FACE', 'DATA-SPDIS']:
+        continue
+    
+    data = bud.get_data(text=rec_name_str)
+    
+    total_q = 0
+    for rec in data:
+        if isinstance(rec, np.recarray):
+            total_q += rec['q'].sum()
+        elif isinstance(rec, np.ndarray):
+            total_q += rec.sum()
+    
+    if abs(total_q) > 1e-6:
+        cumulative_flows[rec_name_str] = total_q
+
+print(f"\n{'=' * 70}")
+print("整体水均衡汇总（整个模拟期累积 m³）")
+print(f"{'=' * 70}")
+
+total_in = 0
+total_out = 0
+for name, flow in sorted(cumulative_flows.items(), key=lambda x: abs(x[1]), reverse=True):
+    direction = "IN" if flow > 0 else "OUT"
+    if flow > 0:
+        total_in += flow
+    else:
+        total_out += abs(flow)
+    print(f"  {name:<35s}: {flow:>15,.1f}  ({direction})")
+
+print("-" * 70)
+print(f"  {'总流入':<35s}: {total_in:>15,.1f}")
+print(f"  {'总流出':<35s}: {total_out:>15,.1f}")
+print(f"  {'净平衡':<35s}: {total_in - total_out:>15,.1f}")
+if max(total_in, total_out) > 0:
+    print(f"  {'相对误差':<35s}: {abs(total_in - total_out) / max(total_in, total_out) * 100:.4f}%")
+
+n_times = len(bud.get_data(text=unique_records[0]))
+print(f"\n时间步数: {n_times}")
+print(f"日均流量 (m³/d):")
+for name, flow in sorted(cumulative_flows.items(), key=lambda x: abs(x[1]), reverse=True):
+    print(f"  {name:<35s}: {flow/n_times:>15,.1f}")
+
+# ── RIV 基流时间序列 ──
+riv_data = bud.get_data(text='RIV')
+riv_daily = np.array([r['q'].sum() for r in riv_data])
+
+dates = pd.date_range(start='2000-01-01', periods=len(riv_daily), freq='D')
+riv_series = pd.Series(riv_daily, index=dates)
+monthly = riv_series.resample('ME').sum()
+
+print("\n月均基流 (m³/d):")
+for month in range(1, 13):
+    avg = monthly[monthly.index.month == month].mean()
+    print(f"  月{month:02d}: {avg:>12,.0f}")
+
+wet = riv_series[riv_series.index.month.isin([10,11,12,1,2,3])].mean()
+dry = riv_series[riv_series.index.month.isin([4,5,6,7,8,9])].mean()
+print(f"\n湿季 (10-3月) 日均基流: {wet:,.0f} m³/d")
+print(f"干季 (4-9月) 日均基流: {dry:,.0f} m³/d")
+print(f"湿季/干季比值: {wet/dry:.2f}")

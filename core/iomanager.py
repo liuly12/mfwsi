@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple, Any
 from core.templates import HandlerTemplate, RequestTemplate, IOTemplate
 import core.utilities as utilities
+from datetime import timedelta
 
 @dataclass
 class Request:
@@ -278,7 +279,7 @@ class IOManager:
                                       self_attr = request_template.self_attr,
                                       info = info,
                                       target_attr_handler = target_attr_handler,
-                                      valid_until = self.state.t + self.state.delta_t)
+                                      valid_until = self.state.t + timedelta(seconds = self.state.delta_t))
                     # arc传送并更新获得feedback储存至records里
                     arc = self.connected_arcs['sending'][arc_name]
                     arc.deliever_request(request)
@@ -322,7 +323,18 @@ class IOManager:
             target_attr_value, request = target_handler(target_attr_value, request, auxiliary_attrs)
             self.inputs[target_attr] = target_attr_value  # 更新
             self.input_records[target_attr][(arc_name, request.valid_until)] = utilities.deep_copy(target_attr_value, None) # 复制后更新
-
+            
+            # # 打印
+            # if 'river' in self.state._name:
+            #     print(f'接收时间：{self.state.t}')
+            #     record = self.input_records[target_attr][(arc_name, request.valid_until)]
+            #     if isinstance(record, dict):
+            #         for k, v in record.items():
+            #             if hasattr(v, 'volume'):
+            #                 print(f"  [{self.state._name}] input_records[{target_attr}][{arc_name}][{k}].volume = {v.volume}")
+            #     elif hasattr(record, 'volume'):
+            #         print(f"  [{self.state._name}] input_records[{target_attr}][{arc_name}].volume = {record.volume}")
+                
         return request
     
     def record_request_feedback(self, arc_name: str, self_attr: str, request: Request):
@@ -363,27 +375,27 @@ class IOManager:
     def IO_reset(self):
         """在每个时间步长开始时重置输入输出状态"""
         # 清除过期 records
-    for attr, records in self.input_records.items():
-        for key in list(records.keys()):
-            valid_until = key[-1] if isinstance(key, tuple) and len(key) >= 2 else None
-            if valid_until and valid_until <= self.state.t:
-                del records[key]
+        for attr, records in self.input_records.items():
+            for key in list(records.keys()):
+                valid_until = key[-1] if isinstance(key, tuple) and len(key) >= 2 else None
+                if valid_until and valid_until <= self.state.t:
+                    del records[key]
         
-        # 检查排序：是否按 valid_until 升序（早过期→晚过期）
+        # 检查排序：是否按 valid_until 降序（晚过期→早过期）
         for attr, records in self.input_records.items():
             if len(records) > 1:
                 keys = list(records.keys())
                 valid_untils = [k[-1] for k in keys if isinstance(k, tuple) and len(k) >= 2]
-                if valid_untils != sorted(valid_untils):
-                    print(f"警告: Node {self.state._name}的 iomanager里面的 {attr} 的 input_records 未按到期时间 valid_until 升序排列，可能导致后续交互混乱")
+                if valid_untils != sorted(valid_untils, reverse=True):
+                    print(f"警告: Node {self.state._name}的 iomanager里面的 {attr} 的 input_records {self.input_records[attr].keys()} 未按到期时间 valid_until 降序排列，可能导致后续交互混乱")
         
         self.output_records = {attr: {} for attr in self.state._attr_types['outputs']} # 暂时全部清除
         
         # 重置self.io
-        # inputs 重置为最后一个 record（即有效期最晚的那个）
+        # inputs 重置为最后一个 record（即有效期最早的那个）
         for attr, records in self.input_records.items():
             if records:
-                last_key = list(records.keys())[0]  # 升序排列后最后一个 = 有效期最晚
+                last_key = list(records.keys())[-1]  # 降序排列后最后一个 = 有效期最早
                 self.inputs[attr] = utilities.deep_copy(records[last_key], None)
             else:
                 self.inputs[attr] = utilities.deep_copy(self.inputs_endtimestep[attr], None)

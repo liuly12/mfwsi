@@ -288,13 +288,18 @@ def build_land_config(node_name, node_data, percolation_coefficient_default=0.6)
     
     wfdid = node_name.split('-')[0]
     # 个性化
-    if wfdid in ['1685', '1701', '1683']:
+    if wfdid in ['1685', '1701']:
         for preset_name, m in merged.items():
             m['infiltration_capacity'] *= 2
             m['surface_coeff'] = 0.001
-    if wfdid in ['1894', '1896', '1821']:
+    if wfdid in ['1896', '1821']:
         for preset_name, m in merged.items():
             m['field_capacity'] = 0.19
+            m['surface_coeff'] = 0.225
+    if wfdid in ['1894']:
+        for preset_name, m in merged.items():
+            m['field_capacity'] = 0.19
+            m['surface_coeff'] = 0.3
     if wfdid in ['1895']:
         for preset_name, m in merged.items():
             m['infiltration_capacity'] *= 2
@@ -308,7 +313,9 @@ def build_land_config(node_name, node_data, percolation_coefficient_default=0.6)
     if wfdid in ['1703', '1700', '1702', '1697', '1819', '1820']:
         for preset_name, m in merged.items():
             m['infiltration_capacity'] *= 2
-            m['surface_coeff'] *= 0.4
+            m['surface_coeff'] *= 0.1
+            if wfdid in ['1702', '1820']:
+                m['surface_coeff'] *= 0.4
     
     lu_configs = []
     for preset_name, m in merged.items():
@@ -375,28 +382,43 @@ def build_urban_config(node_name, node_data):
     
     # 个性化设置
     if wfdid in ['1685',
-                 '1683'
-                 '1894', #'1896', '1821',
+                 #'1896', '1821',
                  # '1818', '1893',
                  '1703',
                  '1695']:
         depression_storage_depth += 0.1
-    if wfdid in ['1823', '1701']:
+    if wfdid in ['1823']:
+        depression_storage_depth += 0.04
+        leakage_fraction = 0.75
+    if wfdid in ['1701']:
         depression_storage_depth += 0.07
         leakage_fraction = 0.5
     if wfdid in ['1684']:
-        depression_storage_depth += 0.01
+        depression_storage_depth += 0.004
+    if wfdid in ['1894']:
+        depression_storage_depth += 0.004
     if wfdid in ['1685']:
         leakage_fraction = 0.5
     if wfdid in ['1895']:
         leakage_fraction = 0.9
     if wfdid in ['1683']:
-        leakage_fraction = 0.7
+        leakage_fraction = 0.5
     if wfdid in ['1818', '1893']:
         leakage_fraction = 0.8
     if wfdid in ['1896', '1821']:
         leakage_fraction = 0.9
-    
+    if wfdid in ['1686']:
+        population *= 3 # should be between 5000-9000 according to the web stat
+    if wfdid in ['1820']:
+        population *= 6 # should be between 35000-44000 according to the web stat
+    if wfdid in ['1822']:
+        population *= 4.5 # should be between 1600-1900 according to the web stat
+    if wfdid in ['1896']:
+        population *= 3 # should be between 5000-7000 according to the web stat
+    if wfdid in ['1821']:
+        population *= 2 # should be between 4000-5000 according to the web stat
+        
+        
     return {
         'name': f'{wfdid}-urbanhydro',
         't': 0,
@@ -573,7 +595,7 @@ def build_gw_config(node_name, node_data):
         external_conductance['1701-gw'] *= 2
     if wfdid == '1683':
         external_conductance['1823-gw'] *= 2
-        # external_conductance['1683-gw-exhead'] *= 2
+        external_conductance['1683-gw-exhead'] *= 1.5
         head += 5
     if wfdid == '1685':
         external_conductance['1823-gw'] /= 2
@@ -581,27 +603,34 @@ def build_gw_config(node_name, node_data):
         head += 5
     if wfdid == '1701':
         external_conductance['1823-gw'] *= 2
-        external_conductance['1818-gw'] *= 2
+        external_conductance['1818-gw'] *= 3#2
     if wfdid == '1895':
-        external_conductance['1895-gw-exhead'] /= 2
+        external_conductance['1895-gw-exhead'] /= 6
+        external_conductance['1894-gw'] /= 3#
+        external_conductance['1892-gw'] /= 3#
     if wfdid == '1821':
-        external_conductance['1896-gw'] *= 3
-        external_conductance['1894-gw'] *= 3 
+        external_conductance['1896-gw'] *= 3 * 10
+        external_conductance['1894-gw'] *= 3 * 10
+        external_conductance['1818-gw'] /= 4#3
         # external_conductance['1821-river'] *= 2
-        external_conductance['1695-gw'] /= 2 
+        external_conductance['1695-gw'] /= 2 * 10
     if wfdid == '1896':
-        external_conductance['1821-gw'] *= 3
+        external_conductance['1821-gw'] *= 3 * 10
         external_conductance['1818-gw'] *= 2
     if wfdid == '1894':
-        external_conductance['1821-gw'] *= 3
+        external_conductance['1821-gw'] *= 3 * 10
+        external_conductance['1895-gw'] /= 3#
+    if wfdid == '1892':
+        external_conductance['1895-gw'] /= 3#
     if wfdid == '1695':
-        external_conductance['1821-gw'] /= 2
+        external_conductance['1821-gw'] /= 2 * 10
     if wfdid == '1818':
-        external_conductance['1684-gw'] *= 3
+        external_conductance['1684-gw'] *= 4#3
         external_conductance['1893-gw'] *= 2
         external_conductance['1896-gw'] *= 2
-        external_conductance['1701-gw'] *= 2
+        external_conductance['1701-gw'] *= 3#2
         external_conductance['1818-river'] *= 4
+        external_conductance['1821-gw'] /= 3
         head -= 3
     if wfdid == '1684':
         external_conductance['1818-gw'] *= 3
@@ -723,11 +752,11 @@ def build_gw_exhead_config(node_name, node_data):
     # 个性化
     if wfdid == '1683':
         head += 10
-        # external_conductance['1683-gw'] *= 2
+        external_conductance['1683-gw'] *= 1.5
     if wfdid == '1685':
         external_conductance['1685-gw'] /= 3
     if wfdid == '1895':
-        external_conductance['1895-gw'] /= 2
+        external_conductance['1895-gw'] /= 4
     
     return {
         'name': f'{wfdid}-gw-exhead',

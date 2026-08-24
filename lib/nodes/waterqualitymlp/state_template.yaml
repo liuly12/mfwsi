@@ -184,3 +184,4 @@ behaviours:
     module: lib.nodes.waterqualitymlp.state_template
     qualname: _print_training_summary
 behaviour_running_order: []
+module_level_functions: []

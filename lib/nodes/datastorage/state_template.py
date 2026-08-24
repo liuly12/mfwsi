@@ -28,6 +28,8 @@ def update_data(self):
     for timeseries_data_name, timeseries_data_values in self.timeseries_data.items():
         if self.t in timeseries_data_values:
             setattr(self, timeseries_data_name, timeseries_data_values.get(self.t))
+            if hasattr(self, 'rainfall') and '5min' in self._name:
+                print('[DATASTORAGE!!!!!]', self._name, self.t, self.rainfall)
         else:
             raise KeyError(f'数据{timeseries_data_name}不包含时间{self.t}的数值，请检查并重新载入数据')
 

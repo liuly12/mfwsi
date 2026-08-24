@@ -512,7 +512,7 @@ for hour in range(24):
 # 验证
 print(f"5分钟序列点数: {len(rainfall_5min)}")
 print(f"小时序列点数: {len(rainfall_1hr)}")
-print(f"日总量 (5min): {sum(rainfall_5min.values()):.2f}")
+print(f"日总量 (5min): {sum(rainfall_5min.values())/12:.2f}")
 print(f"日总量 (1hr):  {sum(rainfall_1hr.values()):.2f}")
 
 # ============================

@@ -45,7 +45,7 @@ def load_results_from_out(out_path):
 
 PARENT_DIR = r'bishops_stortford'#'harlow'
 # PARENT_DIR = r'D:\Huawei\Independent\swmmanywhere\successful\crankbrook\my_first_swmm\bbox_1\model_1'
-OUTPUT_DIR = PARENT_DIR + r'\results\20260727_201854'#'20260716_142403'
+OUTPUT_DIR = PARENT_DIR + r'\results\20260801_174658'#'20260729_205540'
 output_file = OUTPUT_DIR + r'\model_1_patched.out'
 time_stamps, node_depth_log, node_flood_log, link_flow_log, sc_runoff_log = \
     load_results_from_out(output_file)
@@ -376,85 +376,193 @@ for wfdid, of_list in wfdid_outfalls.items():
 sim_results_dir = r'D:\Huawei\Independent\WatSysInt\5.0'
 df_parquet = pd.read_parquet(os.path.join(sim_results_dir, 'simulation_results_upper_lea.parquet'))
 
-target_date = pd.Timestamp('2000-01-03')
+target_date = pd.Timestamp('2000-10-29')
 variables = ['storm_discharge.volume', 'cso_overflow.volume']
 
-# ============================================================
-# 3. 对每个有 outfall 的 wfdid 画图
-# ============================================================
-for wfdid, of_list in wfdid_outfalls.items():
-    if wfdid == 'unknown' or len(of_list) == 0:
-        continue
-    
-    urban_node = f'{wfdid}-urbanhydro'
-    
-    # ── middlefidelity：该 wfdid 的 urban 流量 ──
-    mid_storm = 0
-    mid_cso = 0
-    for var in variables:
-        df_var = df_parquet[(df_parquet['node'] == urban_node) & 
-                            (df_parquet['variable'] == var)].copy()
-        if len(df_var) > 0:
-            df_var['time'] = pd.to_datetime(df_var['time'])
-            match = df_var[df_var['time'].dt.date == target_date.date()]
-            if len(match) > 0:
-                val = match['value'].iloc[0] / 86400  # m³/s
-                if 'storm' in var:
-                    mid_storm = val
-                else:
-                    mid_cso = val
-    mid_total = mid_storm + mid_cso
-    
-    # ── high-fidelity：该 wfdid 的 outfall 管道流量求和 ──
-    hf_total = np.zeros(len(time_stamps))
-    hf_individual = {}
+# 根据 PARENT_DIR 选择城市
+if 'bishops' in PARENT_DIR.lower():
+    wfdid_list = ['1702', '1820']
+    city_name = 'Bishop Stortford'
+else:
+    wfdid_list = ['1694']
+    city_name = 'Harlow'
+
+fig, ax = plt.subplots(figsize=(14, 6))
+
+# HF: 汇总该城市所有 outfall
+hf_total = np.zeros(len(time_stamps))
+for wfdid in wfdid_list:
+    of_list = wfdid_outfalls.get(wfdid, [])
     for of_id in of_list:
         for from_n, to_n, lid, geom in edge_list:
             if to_n == of_id and lid in link_flow_log:
                 flows = np.array(link_flow_log[lid])
                 n = min(len(flows), len(time_stamps))
                 hf_total[:n] += flows[:n]
-                hf_individual[lid] = flows
                 break
-    
-    hf_total = hf_total / 1e3  # L/s → m³/s
-    
-    # ── 画图 ──
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(22, 6))
-    
-    # 左图：HF 时间序列 + MF 水平线
-    time_stamps_full = [0.0] + time_stamps
-    hf_full = [0.0] + hf_total.tolist()
-    ax1.fill_between(time_stamps_full, hf_full, alpha=0.3, color='steelblue')
-    ax1.plot(time_stamps_full, hf_full, color='steelblue', linewidth=1.5, 
-             label=f'High-Fidelity ({len(of_list)} outfalls)')
-    
-    ax1.axhline(y=mid_storm, color='orange', linestyle='--', linewidth=1.5,
-                label=f'MF storm_discharge ({mid_storm:.3f} m³/s)')
-    ax1.axhline(y=mid_cso, color='red', linestyle='--', linewidth=1.5,
-                label=f'MF cso_overflow ({mid_cso:.3f} m³/s)')
-    ax1.axhline(y=mid_total, color='black', linestyle='-', linewidth=2,
-                label=f'MF Total ({mid_total:.3f} m³/s)')
-    
-    ax1.set_xlabel('Time (h)')
-    ax1.set_ylabel('Flow (m³/s)')
-    ax1.set_title(f'WFDID {wfdid} — {urban_node} ({target_date.date()})')
-    ax1.legend(fontsize=7)
-    ax1.grid(True, alpha=0.3)
-    
-    # 右图：各 outfall 管道时间序列
-    for lid, flows in hf_individual.items():
-        n = min(len(flows), len(time_stamps))
-        ax2.plot(time_stamps[:n], np.array(flows[:n]) / 1e3, linewidth=0.8, alpha=0.7, label=lid)
-    ax2.set_xlabel('Time (h)')
-    ax2.set_ylabel('Flow (m³/s)')
-    ax2.set_title(f'Individual Outfall Pipes ({len(hf_individual)} pipes)')
-    if len(hf_individual) <= 15:
-        ax2.legend(fontsize=7)
-    ax2.grid(True, alpha=0.3)
-    
-    plt.tight_layout()
-    plt.show()
-    
-    print(f"{wfdid}: HF total peak={hf_total.max():.3f} m³/s, "
-          f"MF storm={mid_storm:.3f}, cso={mid_cso:.3f}, total={mid_total:.3f} m³/s")
+
+hf_total = hf_total / 1e3
+hf_daily_mean = hf_total.mean()
+
+# MF: 汇总该城市所有 wfdid 的 urban 流量
+mid_storm_total = 0
+mid_cso_total = 0
+for wfdid in wfdid_list:
+    urban_node = f'{wfdid}-urbanhydro'
+    for var in variables:
+        df_var = df_parquet[(df_parquet['node'] == urban_node) & 
+                            (df_parquet['variable'] == var)]
+        if len(df_var) > 0:
+            df_var['time'] = pd.to_datetime(df_var['time'])
+            match = df_var[df_var['time'].dt.date == target_date.date()]
+            if len(match) > 0:
+                val = match['value'].iloc[0] / 86400
+                if 'storm' in var:
+                    mid_storm_total += val
+                else:
+                    mid_cso_total += val
+
+mid_total = mid_storm_total + mid_cso_total
+
+# 从结果中读取降雨数据
+results = pd.read_parquet(r"D:\Huawei\Independent\WatSysInt\5.0\simulation_results_upper_lea_swmm.parquet").set_index('time')
+
+rainfall = results.groupby('node').get_group('1702-datastorage_5min').groupby('variable').get_group('rainfall')
+rainfall.index = pd.to_datetime(rainfall.index)
+
+# 画图
+fig, (ax0, ax1) = plt.subplots(2, 1, figsize=(14, 8), gridspec_kw={'height_ratios': [1, 3]})
+
+# ===== 图0: 降雨 =====
+ax0.bar(rainfall.index, rainfall['value'], width=1/288, color='navy', alpha=0.8)
+ax0.set_ylabel('Rainfall (mm/h)')
+ax0.set_title(f'{city_name} — Rainfall ({target_date.date()})')
+ax0.grid(True, alpha=0.3)
+ax0.set_xlim(pd.Timestamp(f'{target_date.date()} 00:00:00'), pd.Timestamp(f'{target_date.date()} 23:55:00'))
+
+# ===== 图1: 城市出流 =====
+time_stamps_full = [0.0] + time_stamps
+hf_full = [0.0] + hf_total.tolist()
+
+ax1.fill_between(time_stamps_full, hf_full, alpha=0.3, color='steelblue')
+ax1.plot(time_stamps_full, hf_full, color='steelblue', linewidth=1.5, 
+         label=f'High-Fidelity (5min)')
+
+ax1.axhline(y=mid_storm_total, color='orange', linestyle='--', linewidth=1.5,
+            label=f'MF storm ({mid_storm_total:.3f} m³/s)')
+ax1.axhline(y=mid_cso_total, color='red', linestyle='--', linewidth=1.5,
+            label=f'MF cso ({mid_cso_total:.3f} m³/s)')
+ax1.axhline(y=mid_total, color='black', linestyle='-', linewidth=2,
+            label=f'MF Total ({mid_total:.3f} m³/s)')
+
+ax1.annotate(f'HF peak: {hf_total.max():.2f}\nHF mean: {hf_daily_mean:.2f}', 
+             xy=(time_stamps[hf_total.argmax()], hf_total.max()),
+             xytext=(time_stamps[hf_total.argmax()]+1, hf_total.max()*0.9),
+             fontsize=9, color='steelblue')
+
+ax1.set_xlabel('Time (h)')
+ax1.set_ylabel('Flow (m³/s)')
+ax1.set_title(f'{city_name} — Urban Discharge ({target_date.date()})')
+ax1.legend(fontsize=8)
+ax1.grid(True, alpha=0.3)
+ax1.set_xlim(0, 24)
+
+plt.tight_layout()
+plt.show()
+
+print(f"\n{city_name}:")
+print(f"  HF peak={hf_total.max():.3f} m³/s, mean={hf_total.mean():.3f} m³/s")
+print(f"  MF storm={mid_storm_total:.3f}, cso={mid_cso_total:.3f}, total={mid_total:.3f} m³/s")# # 3. 对每个有 outfall 的 wfdid 画图
+# %%
+import matplotlib.pyplot as plt
+import pandas as pd
+import numpy as np
+
+results = pd.read_parquet(r"D:\Huawei\Independent\WatSysInt\5.0\simulation_results_upper_lea_swmm.parquet").set_index('time')
+
+# 提取数据
+river_flow = results[results['variable'] == 'outflow.volume'].groupby('node').get_group('1820-river')['value'] / 3600
+bishop = results.groupby('node').get_group('pyswmm_bishop')['value'] / 1000 / 300
+
+# Harlow 数据
+river3_flow = results[results['variable'] == 'inflow.volume'].groupby('node').get_group('1703-river')['value'] / 3600
+harlow = results.groupby('node').get_group('pyswmm_harlow')['value'] / 1000 / 300
+
+rainfall = results.groupby('node').get_group('1702-datastorage_5min').groupby('variable').get_group('rainfall')
+rainfall.index = pd.to_datetime(rainfall.index)
+
+t0 = pd.Timestamp('2000-10-29 00:00:00')
+t_end = pd.Timestamp('2000-10-30 00:00:00')
+width = 1/24
+
+fig, (ax0, ax1, ax2) = plt.subplots(3, 1, figsize=(14, 12), gridspec_kw={'height_ratios': [1, 3, 3]})
+
+# ===== 图0: 降雨 =====
+ax0.bar(rainfall.index, rainfall['value'], width=1/288, color='navy', alpha=0.8)
+ax0.set_ylabel('Rainfall (mm/h)')
+ax0.set_title('Rainfall — 5min')
+ax0.grid(True, alpha=0.3)
+ax0.set_xlim(t0, t_end)
+
+# ===== 图1: 1820 River + Bishop CSO =====
+river_hourly = river_flow.resample('h').mean()
+bishop_hourly = bishop.resample('h').mean()
+
+ax1.bar(river_hourly.index, river_hourly.values, width=width, align='edge', color='steelblue', alpha=0.8, label='1820 River (1h)')
+ax1.bar(bishop_hourly.index, bishop_hourly.values, width=width, align='edge', 
+        bottom=river_hourly.values, color='red', alpha=0.6, label='Bishop CSO (1h)')
+
+total_base = np.repeat(river_hourly.values, 12)
+bishop_on_bar = total_base + bishop.values
+ax1.plot(bishop.index, bishop_on_bar, 'r-', linewidth=0.8, alpha=0.9)
+
+total_hourly = river_hourly.values + bishop_hourly.values
+ax1.step(bishop_hourly.index, total_hourly, 'k-', linewidth=2, where='post', label='Total')
+
+ax1.set_ylabel('Flow (m³/s)')
+ax1.set_title('1820 River + Bishop CSO')
+ax1.legend(loc='upper left')
+ax1.grid(True, alpha=0.3)
+ax1.set_xlim(t0, t_end)
+
+# ===== 图2: 1703 River - Harlow + Harlow CSO =====
+river3_hourly = river3_flow.resample('h').mean()
+harlow_hourly = harlow.resample('h').mean()
+
+# 河流减去CSO后的基流
+baseflow_hourly = river3_hourly.values - harlow_hourly.values
+baseflow_hourly = np.maximum(baseflow_hourly, 0)  # 避免负值
+
+ax2.bar(river3_hourly.index, baseflow_hourly, width=width, align='edge', color='steelblue', alpha=0.8, label='1703 River - Harlow CSO (1h)')
+ax2.bar(harlow_hourly.index, harlow_hourly.values, width=width, align='edge', 
+        bottom=baseflow_hourly, color='orange', alpha=0.6, label='Harlow CSO (1h)')
+
+# Harlow 5min 折线
+base_5min = np.repeat(baseflow_hourly, 12)
+harlow_on_bar = base_5min + harlow.values
+ax2.plot(harlow.index, harlow_on_bar, 'orange', linewidth=0.8, alpha=0.9)
+
+# 总出流线
+ax2.step(river3_hourly.index, river3_hourly.values, 'k-', linewidth=2, where='post', label='Total')
+
+ax2.set_ylabel('Flow (m³/s)')
+ax2.set_title('1703 River = (River - Harlow) + Harlow CSO')
+ax2.legend(loc='upper left')
+ax2.grid(True, alpha=0.3)
+ax2.set_xlim(t0, t_end)
+
+plt.tight_layout()
+plt.show()
+
+
+
+df1 = results[results['variable'] == 'outflow.volume'].groupby('node').get_group('1700-river')['value']# / 3600
+df2 = results[results['variable'] == 'outflow.volume'].groupby('node').get_group('1694-river')['value']# / 3600
+df3 = results[results['variable'] == 'outflow.volume'].groupby('node').get_group('1822-river')['value']# / 3600
+df4 = results[results['variable'] == 'outflow.volume'].groupby('node').get_group('1702-river')['value']# / 3600
+
+river3_flow = results[results['variable'] == 'inflow.volume'].groupby('node').get_group('1703-river')['value']# / 3600
+rural = results[results['variable'] == 'surface_runoff.volume'].groupby('node').get_group('1703-ruralhydro')['value'] + results[results['variable'] == 'subsurface_runoff.volume'].groupby('node').get_group('1703-ruralhydro')['value']# / 3600
+urban = results[results['variable'] == 'storm_discharge.volume'].groupby('node').get_group('1703-urbanhydro')['value'] + results[results['variable'] == 'cso_overflow.volume'].groupby('node').get_group('1703-urbanhydro')['value']# / 3600
+
+harlow = results.groupby('node').get_group('pyswmm_harlow')['value']# / 1000 / 300

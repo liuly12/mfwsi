@@ -15,8 +15,10 @@ class DataStorage(State):
         # NEW PARAMETERS ATTRIBUTES
         self.timeseries_data = kwargs.get("timeseries_data", {})
 
+        # - - 时变数据
         self.constant_data = kwargs.get("constant_data", {})
 
+        # - - 不变数据
         # 初始化方法分类容器
         # 合并父类方法与新配置方法列表
         self._behaviours["initialise_behaviours"].extend([behaviour_name for behaviour_name in ['initialise_data_attrs', 'transform_fmt'] if behaviour_name not in self._behaviours["initialise_behaviours"]])
@@ -55,6 +57,8 @@ class DataStorage(State):
         for timeseries_data_name, timeseries_data_values in self.timeseries_data.items():
             if self.t in timeseries_data_values:
                 setattr(self, timeseries_data_name, timeseries_data_values.get(self.t))
+                if hasattr(self, 'rainfall') and '5min' in self._name:
+                    print('[DATASTORAGE!!!!!]', self._name, self.t, self.rainfall)
             else:
                 raise KeyError(f'数据{timeseries_data_name}不包含时间{self.t}的数值，请检查并重新载入数据')
     

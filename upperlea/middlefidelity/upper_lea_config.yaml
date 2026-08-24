@@ -13,7 +13,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 53934.73268044963
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id003
         crop_stage_days:
@@ -35,7 +35,7 @@ states:
           mature: 0.325
         et_depletion_factor: 0.55
         rooting_depth: 1.35
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: field_beans
@@ -46,7 +46,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 63593.233521084636
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id004
         crop_stage_days:
@@ -68,7 +68,7 @@ states:
           mature: 1.1
         et_depletion_factor: 0.5
         rooting_depth: 0.6
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: oilseed_rape
@@ -79,7 +79,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 594469.6137329144
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id005
         crop_stage_days:
@@ -101,7 +101,7 @@ states:
           mature: 0.35
         et_depletion_factor: 0.6
         rooting_depth: 1.25
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: peas
@@ -112,7 +112,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 140343.4197624438
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id014
         crop_stage_days:
@@ -130,7 +130,7 @@ states:
           mature: 1.1
         et_depletion_factor: 0.35
         rooting_depth: 0.8
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: spring_barley
@@ -141,7 +141,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 967743.0907531319
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id006
         crop_stage_days:
@@ -163,7 +163,7 @@ states:
           mature: 0.25
         et_depletion_factor: 0.55
         rooting_depth: 1.25
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: spring_wheat
@@ -174,7 +174,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 142026.3880423013
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id007
         crop_stage_days:
@@ -196,7 +196,7 @@ states:
           mature: 0.325
         et_depletion_factor: 0.55
         rooting_depth: 1.25
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: winter_barley
@@ -207,7 +207,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 643547.0612388187
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id008
         crop_stage_days:
@@ -229,7 +229,7 @@ states:
           mature: 0.25
         et_depletion_factor: 0.55
         rooting_depth: 1.25
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: winter_oats
@@ -240,7 +240,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 254361.38610445324
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id009
         crop_stage_days:
@@ -262,7 +262,7 @@ states:
           mature: 0.25
         et_depletion_factor: 0.55
         rooting_depth: 1.25
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: winter_wheat
@@ -273,7 +273,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 3197492.509813422
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id010
         crop_stage_days:
@@ -295,7 +295,7 @@ states:
           mature: 0.325
         et_depletion_factor: 0.55
         rooting_depth: 1.65
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: other_crops
@@ -306,7 +306,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 320716.31610128394
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id011
         crop_stage_days:
@@ -328,7 +328,7 @@ states:
           mature: 0.573
         et_depletion_factor: 0.51
         rooting_depth: 1.086
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: grassland
@@ -339,7 +339,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 5960814.251226478
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id012
         crop_stage_days:
@@ -361,7 +361,7 @@ states:
           mature: 0.95
         et_depletion_factor: 0.4
         rooting_depth: 0.75
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     - _class: PerviousLand
       name: woodland
@@ -372,7 +372,7 @@ states:
         wilting_point: 0.12
         storage:
           volume: 5361892.184695874
-        infiltration_capacity: 100.0
+        infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: &id013
         crop_stage_days:
@@ -394,7 +394,7 @@ states:
           mature: 0.15
         et_depletion_factor: 0.75
         rooting_depth: 1.75
-      surface_runoff_coefficient: 0.001
+      surface_runoff_coefficient: 0.01
       percolation_coefficient: 0.99
     surface_runoff_routing_tank:
       residence_time: 4.0
@@ -1209,7 +1209,7 @@ states:
           mature: 0.95
         et_depletion_factor: 0.5
         rooting_depth: 0.8
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: field_beans
@@ -1223,7 +1223,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: oilseed_rape
@@ -1237,7 +1237,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: peas
@@ -1251,7 +1251,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id014
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: spring_wheat
@@ -1265,7 +1265,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: winter_barley
@@ -1279,7 +1279,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: winter_wheat
@@ -1293,7 +1293,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: other_crops
@@ -1307,7 +1307,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: grassland
@@ -1321,7 +1321,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     - _class: PerviousLand
       name: woodland
@@ -1335,7 +1335,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.03
       percolation_coefficient: 0.01
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -1358,7 +1358,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: field_beans
@@ -1372,7 +1372,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: oilseed_rape
@@ -1386,7 +1386,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: peas
@@ -1400,7 +1400,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id014
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: spring_barley
@@ -1414,7 +1414,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: spring_wheat
@@ -1428,7 +1428,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: winter_barley
@@ -1442,7 +1442,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: winter_oats
@@ -1456,7 +1456,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: winter_wheat
@@ -1470,7 +1470,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: other_crops
@@ -1484,7 +1484,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: grassland
@@ -1498,7 +1498,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     - _class: PerviousLand
       name: woodland
@@ -1512,7 +1512,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.05
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -1712,7 +1712,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id003
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: beet
@@ -1726,7 +1726,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: field_beans
@@ -1740,7 +1740,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: oilseed_rape
@@ -1754,7 +1754,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_barley
@@ -1768,7 +1768,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_wheat
@@ -1782,7 +1782,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_barley
@@ -1796,7 +1796,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_wheat
@@ -1810,7 +1810,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: other_crops
@@ -1824,7 +1824,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: grassland
@@ -1838,7 +1838,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: woodland
@@ -1852,7 +1852,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.12
+      surface_runoff_coefficient: 0.012
       percolation_coefficient: 0.7
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -1875,7 +1875,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id003
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: beet
@@ -1889,7 +1889,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: field_beans
@@ -1903,7 +1903,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: oilseed_rape
@@ -1917,7 +1917,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: spring_barley
@@ -1931,7 +1931,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: spring_wheat
@@ -1945,7 +1945,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: winter_barley
@@ -1959,7 +1959,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: winter_oats
@@ -1973,7 +1973,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: winter_wheat
@@ -1987,7 +1987,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: other_crops
@@ -2001,7 +2001,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: grassland
@@ -2015,7 +2015,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     - _class: PerviousLand
       name: woodland
@@ -2029,7 +2029,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.2
+      surface_runoff_coefficient: 0.05
       percolation_coefficient: 0.3
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -2420,7 +2420,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: oilseed_rape
@@ -2434,7 +2434,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: spring_barley
@@ -2448,7 +2448,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: spring_wheat
@@ -2462,7 +2462,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: winter_barley
@@ -2476,7 +2476,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: winter_oats
@@ -2490,7 +2490,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: winter_wheat
@@ -2504,7 +2504,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: other_crops
@@ -2518,7 +2518,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: grassland
@@ -2532,7 +2532,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     - _class: PerviousLand
       name: woodland
@@ -2546,7 +2546,7 @@ states:
         infiltration_capacity: 80.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.04000000000000001
       percolation_coefficient: 0.1
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -2569,7 +2569,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: oilseed_rape
@@ -2583,7 +2583,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_barley
@@ -2597,7 +2597,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_wheat
@@ -2611,7 +2611,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_barley
@@ -2625,7 +2625,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_oats
@@ -2639,7 +2639,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_wheat
@@ -2653,7 +2653,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: other_crops
@@ -2667,7 +2667,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: grassland
@@ -2681,7 +2681,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: woodland
@@ -2695,7 +2695,7 @@ states:
         infiltration_capacity: 100.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.16000000000000003
+      surface_runoff_coefficient: 0.016000000000000004
       percolation_coefficient: 0.7
     surface_runoff_routing_tank:
       residence_time: 1.2
@@ -2718,7 +2718,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id003
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: beet
@@ -2732,7 +2732,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: field_beans
@@ -2746,7 +2746,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: oilseed_rape
@@ -2760,7 +2760,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: peas
@@ -2774,7 +2774,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id014
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_barley
@@ -2788,7 +2788,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_wheat
@@ -2802,7 +2802,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_barley
@@ -2816,7 +2816,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_oats
@@ -2830,7 +2830,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_wheat
@@ -2844,7 +2844,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: other_crops
@@ -2858,7 +2858,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: grassland
@@ -2872,7 +2872,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: woodland
@@ -2886,7 +2886,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.3
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.7
     surface_runoff_routing_tank:
       residence_time: 2.0
@@ -3628,7 +3628,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id003
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: beet
@@ -3642,7 +3642,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: field_beans
@@ -3656,7 +3656,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: oilseed_rape
@@ -3670,7 +3670,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: peas
@@ -3684,7 +3684,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id014
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_barley
@@ -3698,7 +3698,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: spring_wheat
@@ -3712,7 +3712,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_barley
@@ -3726,7 +3726,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_oats
@@ -3740,7 +3740,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: winter_wheat
@@ -3754,7 +3754,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: other_crops
@@ -3768,7 +3768,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: grassland
@@ -3782,7 +3782,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     - _class: PerviousLand
       name: woodland
@@ -3796,7 +3796,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.3
       percolation_coefficient: 0.7
     surface_runoff_routing_tank:
       residence_time: 2.0
@@ -3982,7 +3982,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id003
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: beet
@@ -3996,7 +3996,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id015
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: field_beans
@@ -4010,7 +4010,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id004
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: oilseed_rape
@@ -4024,7 +4024,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id005
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: peas
@@ -4038,7 +4038,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id014
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: spring_barley
@@ -4052,7 +4052,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id006
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: spring_wheat
@@ -4066,7 +4066,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id007
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: winter_barley
@@ -4080,7 +4080,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id008
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: winter_oats
@@ -4094,7 +4094,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id009
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: winter_wheat
@@ -4108,7 +4108,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id010
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: other_crops
@@ -4122,7 +4122,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id011
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: grassland
@@ -4136,7 +4136,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id012
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     - _class: PerviousLand
       name: woodland
@@ -4150,7 +4150,7 @@ states:
         infiltration_capacity: 50.0
         canopy_interception_depth: 0
       vegetation: *id013
-      surface_runoff_coefficient: 0.25
+      surface_runoff_coefficient: 0.225
       percolation_coefficient: 0.6
     surface_runoff_routing_tank:
       residence_time: 2.0
@@ -4170,7 +4170,7 @@ states:
     storm_sewer:
       total_storage_capacity: 121763.1798833354
       max_outflow_rate: 121763.1798833354
-      leakage_fraction: 0.7
+      leakage_fraction: 0.5
     sanitary_sewer:
       total_storage_capacity: 121763.1798833354
       max_outflow_rate: 1000000000.0
@@ -4180,7 +4180,7 @@ states:
     delta_t: 86400
     imperviousland:
       area: 6218420.581624628
-      depression_storage_depth: 0.03
+      depression_storage_depth: 0.004
     households:
       population: 71347.23683274037
       return_factor: 1
@@ -4218,7 +4218,7 @@ states:
       area: 1183757.9041037257
       depression_storage_depth: 0.0
     households:
-      population: 2278.0080249704397
+      population: 6834.024074911319
       return_factor: 1
     combined_fraction: 0
     storm_sewer:
@@ -4306,7 +4306,7 @@ states:
     delta_t: 86400
     imperviousland:
       area: 6857538.363008609
-      depression_storage_depth: 0.1
+      depression_storage_depth: 0.09000000000000001
     households:
       population: 40676.88185012568
       return_factor: 1
@@ -4416,7 +4416,7 @@ states:
       area: 954895.0604183922
       depression_storage_depth: 0.0
     households:
-      population: 6355.037904574551
+      population: 38130.22742744731
       return_factor: 1
     combined_fraction: 0
     storm_sewer:
@@ -4434,7 +4434,7 @@ states:
       area: 1282976.8497748014
       depression_storage_depth: 0.0
     households:
-      population: 1916.176965303781
+      population: 3832.353930607562
       return_factor: 1
     combined_fraction: 0
     storm_sewer:
@@ -4452,7 +4452,7 @@ states:
       area: 2473801.6460062247
       depression_storage_depth: 0.0
     households:
-      population: 481.7970129607319
+      population: 2168.0865583232935
       return_factor: 1
     combined_fraction: 0
     storm_sewer:
@@ -4468,7 +4468,7 @@ states:
     delta_t: 86400
     imperviousland:
       area: 13835156.946402296
-      depression_storage_depth: 0.08
+      depression_storage_depth: 0.04
     households:
       population: 175628.49572037303
       return_factor: 1
@@ -4476,7 +4476,7 @@ states:
     storm_sewer:
       total_storage_capacity: 324194.8710171471
       max_outflow_rate: 324194.8710171471
-      leakage_fraction: 0.5
+      leakage_fraction: 0.75
     sanitary_sewer:
       total_storage_capacity: 324194.8710171471
       max_outflow_rate: 1000000000.0
@@ -4522,7 +4522,7 @@ states:
     delta_t: 86400
     imperviousland:
       area: 681023.3601428436
-      depression_storage_depth: 0.0
+      depression_storage_depth: 0.004
     households:
       population: 74.27269006030109
       return_factor: 1
@@ -4560,7 +4560,7 @@ states:
       area: 1034426.2746783127
       depression_storage_depth: 0.0
     households:
-      population: 1837.4355421849039
+      population: 5512.306626554711
       return_factor: 1
     combined_fraction: 0
     storm_sewer:
@@ -4646,7 +4646,7 @@ states:
     name: 1683-gw
     t: 0
     delta_t: 86400
-    head: 69.91518332563858
+    head: 74.91518332563858
     area: 98635895.96580657
     z_surface: 93.40473
     z_bottom: -70
@@ -4659,9 +4659,9 @@ states:
       1676-gw: 12.586
       1897-gw: 71.84
       1823-gw: 108.938
-      1683-gw-exhead: 2315.2095
+      1683-gw-exhead: 3472.81425
     storage:
-      volume: 138006594.6654444
+      volume: 142938389.46373472
   1684-gw:
     name: 1684-gw
     t: 0
@@ -4683,7 +4683,7 @@ states:
     name: 1685-gw
     t: 0
     delta_t: 86400
-    head: 85.88672637939453
+    head: 90.88672637939453
     area: 48769908.21520172
     z_surface: 135.18669
     z_bottom: -70
@@ -4695,7 +4695,7 @@ states:
       1684-gw: 8.342
       1685-gw-exhead: 145.2445
     storage:
-      volume: 76025813.37491336
+      volume: 78464308.78567345
   1686-gw:
     name: 1686-gw
     t: 0
@@ -4743,7 +4743,7 @@ states:
       1695-river: 295.8778802141181
       1704-gw: 398.728
       1897-gw: 553.509
-      1821-gw: 197.6615
+      1821-gw: 19.76615
       1818-gw: 97.619
       1703-gw: 223.886
       1683-gw: 106.249
@@ -4797,7 +4797,7 @@ states:
       1683-gw: 1543.473
       1684-gw: 450.822
       1685-gw: 580.978
-      1818-gw: 505.888
+      1818-gw: 758.832
       1695-gw: 17.865
       1823-gw: 267.884
     storage:
@@ -4864,21 +4864,21 @@ states:
     name: 1818-gw
     t: 0
     delta_t: 86400
-    head: 62.531557290432254
+    head: 59.531557290432254
     area: 72955400.0
     z_surface: 94.71665
     z_bottom: -70
     s: 0.01
     external_conductance:
-      1818-river: 20499.343989503664
-      1821-gw: 860.918
-      1684-gw: 369.30600000000004
+      1818-river: 10249.671994751832
+      1821-gw: 286.97266666666667
+      1684-gw: 492.408
       1893-gw: 1141.088
       1695-gw: 97.619
       1896-gw: 470.878
-      1701-gw: 505.888
+      1701-gw: 758.832
     storage:
-      volume: 96688927.74746402
+      volume: 94500265.74746402
   1819-gw:
     name: 1819-gw
     t: 0
@@ -4927,11 +4927,11 @@ states:
     external_conductance:
       1821-river: 424.4791160940665
       1704-gw: 409.653
-      1818-gw: 860.918
-      1695-gw: 197.6615
+      1818-gw: 215.2295
+      1695-gw: 19.76615
       1892-gw: 209.503
-      1896-gw: 203.745
-      1894-gw: 244.69199999999998
+      1896-gw: 2037.4500000000003
+      1894-gw: 2446.9199999999996
     storage:
       volume: 65357989.33179072
   1822-gw:
@@ -4980,7 +4980,7 @@ states:
     external_conductance:
       1892-river: 461.33914562542816
       1820-gw: 461.495
-      1895-gw: 274.595
+      1895-gw: 91.53166666666668
       1821-gw: 209.503
       1894-gw: 306.513
       1702-gw: 138.504
@@ -5016,9 +5016,9 @@ states:
     external_conductance:
       1894-river: 42.64176825601866
       1896-gw: 1148.47
-      1895-gw: 228.672
+      1895-gw: 76.224
       1892-gw: 306.513
-      1821-gw: 244.69199999999998
+      1821-gw: 2446.9199999999996
     storage:
       volume: 85549125.30345662
   1895-gw:
@@ -5032,11 +5032,11 @@ states:
     s: 0.01
     external_conductance:
       1895-river: 406.30544784115307
-      1894-gw: 228.672
+      1894-gw: 76.224
       1820-gw: 423.315
-      1892-gw: 274.595
+      1892-gw: 91.53166666666668
       1686-gw: 73.551
-      1895-gw-exhead: 112.33116666666666
+      1895-gw-exhead: 37.44372222222222
     storage:
       volume: 72091386.27835032
   1896-gw:
@@ -5053,7 +5053,7 @@ states:
       1894-gw: 1148.47
       1893-gw: 255.77
       1818-gw: 470.878
-      1821-gw: 203.745
+      1821-gw: 2037.4500000000003
     storage:
       volume: 85201002.28086609
   1685-gw-exhead:
@@ -5077,7 +5077,7 @@ states:
     z_bottom: -70
     s: 0.01
     external_conductance:
-      1683-gw: 2315.2095
+      1683-gw: 3472.81425
   1895-gw-exhead:
     name: 1895-gw-exhead
     t: 0
@@ -5088,7 +5088,7 @@ states:
     z_bottom: -70
     s: 0.01
     external_conductance:
-      1895-gw: 112.33116666666666
+      1895-gw: 56.16558333333333
   1695-river:
     name: 1695-river
     t: 0
@@ -5542,7 +5542,7 @@ arcs:
 - from_node: 1686-urbanhydro
   to_node: stansted_mountfitchet_stansted-wwtp
   ratios:
-    sewage_to_wwtp: 1.0
+    sewage_to_wwtp: 0.3333333333333333
 - from_node: 1694-gw
   to_node: 1694-datastorage
   ratios: {}
@@ -6057,11 +6057,11 @@ arcs:
 - from_node: 1820-urbanhydro
   to_node: bishops_stortford_bishops_sto-wwtp
   ratios:
-    sewage_to_wwtp: 0.9965852169598127
+    sewage_to_wwtp: 0.16609753615996878
 - from_node: 1820-urbanhydro
   to_node: stansted_mountfitchet_stansted-wwtp
   ratios:
-    sewage_to_wwtp: 0.0018063233945349558
+    sewage_to_wwtp: 0.0003010538990891593
 - from_node: 1821-gw
   to_node: 1695-gw
   ratios: {}
@@ -6113,11 +6113,11 @@ arcs:
 - from_node: 1821-urbanhydro
   to_node: hertford-wwtp
   ratios:
-    sewage_to_wwtp: 0.7367277908455492
+    sewage_to_wwtp: 0.3683638954227746
 - from_node: 1821-urbanhydro
   to_node: standon_standon_herts-wwtp
   ratios:
-    sewage_to_wwtp: 0.2550713127182171
+    sewage_to_wwtp: 0.12753565635910855
 - from_node: 1822-gw
   to_node: 1686-gw
   ratios: {}
@@ -6163,15 +6163,15 @@ arcs:
 - from_node: 1822-urbanhydro
   to_node: bishops_stortford_bishops_sto-wwtp
   ratios:
-    sewage_to_wwtp: 0.4973010207228672
+    sewage_to_wwtp: 0.11051133793841493
 - from_node: 1822-urbanhydro
   to_node: hatfield_heath_hatfield_heath-wwtp
   ratios:
-    sewage_to_wwtp: 0.2772190137442201
+    sewage_to_wwtp: 0.06160422527649335
 - from_node: 1822-urbanhydro
   to_node: hertford-wwtp
   ratios:
-    sewage_to_wwtp: 0.06185266373119455
+    sewage_to_wwtp: 0.013745036384709901
 - from_node: 1823-gw
   to_node: 1683-gw
   ratios: {}
@@ -6446,7 +6446,7 @@ arcs:
 - from_node: 1896-urbanhydro
   to_node: buntingford_aspenden_lane_bun-wwtp
   ratios:
-    sewage_to_wwtp: 0.9870155047013681
+    sewage_to_wwtp: 0.3290051682337894
 - from_node: bishops_stortford_bishops_sto-wwtp
   to_node: 1819-river
   ratios: {}

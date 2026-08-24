@@ -350,7 +350,10 @@ requests.append(RequestTemplate(
 iotemplate.add_request_templates(requests)
 handlers = []
 def handle_recharge(input_attr, request, auxiliary_attrs):
-    input_attr[request.info['name']].mix(request.info['recharge'])
+    if request.info['name'] in input_attr:
+        input_attr[request.info['name']].mix(request.info['recharge'])
+    else:
+        input_attr[request.info['name']] = request.info['recharge']
     return input_attr, request
 handler_template = HandlerTemplate(
                                     handler_name = 'handle_recharge',
@@ -386,7 +389,10 @@ handler_template = HandlerTemplate(
                                     )
 handlers.append(handler_template)
 def handle_sewer_leakage(input_attr, request, auxiliary_attrs):
-    input_attr[request.info['name']].mix(request.info['leakage_to_gw'])
+    if request.info['name'] in input_attr:
+        input_attr[request.info['name']].mix(request.info['leakage_to_gw'])
+    else:
+        input_attr[request.info['name']] = request.info['leakage_to_gw']
     return input_attr, request
 handler_template = HandlerTemplate(
                                     handler_name = 'handle_sewer_leakage',
@@ -399,7 +405,10 @@ handler_template = HandlerTemplate(
                                     )
 handlers.append(handler_template)
 def handle_river_leakage(input_attr, request, auxiliary_attrs):
-    input_attr[request.info['name']].mix(request.info['seepage_loss'])
+    if request.info['name'] in input_attr:
+        input_attr[request.info['name']].mix(request.info['seepage_loss'])
+    else:
+        input_attr[request.info['name']] = request.info['seepage_loss']
     return input_attr, request
 handler_template = HandlerTemplate(
                                     handler_name = 'handle_seepage',
@@ -494,7 +503,7 @@ handler_template = HandlerTemplate(
 handlers.append(handler_template)
 def handle_gwtank_baseflow(input_attr, request, auxiliary_attrs):
     self_name = auxiliary_attrs['_name']
-    baseflow = request.info[self_name]
+    baseflow = request.info['baseflow'][self_name]
     baseflow = baseflow.remove_proportion(baseflow.volume / (request.info['delta_t'] / auxiliary_attrs['delta_t']))
     input_attr.mix(baseflow)
     return input_attr, request
@@ -511,7 +520,7 @@ handlers.append(handler_template)
 def handle_gwtank_seepage_demand(input_attr, request, auxiliary_attrs):
     self_name = auxiliary_attrs['_name']
     attempted_seepage = auxiliary_attrs['storage'].generate_blank_waterparcel()
-    attempted_seepage.volume = request.info[self_name] / (request.info['delta_t'] / auxiliary_attrs['delta_t'])
+    attempted_seepage.volume = request.info['attempted_seepage'][self_name] / (request.info['delta_t'] / auxiliary_attrs['delta_t'])
     input_attr = attempted_seepage
     return input_attr, request
 handler_template = HandlerTemplate(
@@ -575,6 +584,7 @@ iotemplate.save_to_yaml('lib/nodes/rivermuskingum/iomanager_template.yaml')
 #############################
 import os
 import pandas as pd
+import numpy as np
 import yaml
 
 # load nodes
@@ -637,21 +647,22 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
     for node_idx, state_name in enumerate(sorted(state_names)):
         state_init_config = upper_lea_config['states'][state_name].copy()
         #!!! 对于state_name含有要replace的{wfdid}，分类处理其state_init_config
-        if state_name == f'{wfdid}-ruralhydro':
-            state_init_config['delta_t'] = 3600
-            state_init_config['surface_runoff_routing_tank']['residence_time'] *= D_TO_H
-            state_init_config['subsurface_runoff_routing_tank']['residence_time'] *= D_TO_H
-            for landunit in state_init_config['landunits']:
-                landunit['soil']['infiltration_capacity'] /= D_TO_H
-        if state_name == f'{wfdid}-river':
-            state_init_config['delta_t'] = 3600
-        if state_name == f'{wfdid}-urbanhydro':
-            state_init_config['delta_t'] = 3600
-            state_init_config['households'] /= D_TO_H
-            state_init_config['storm_sewer']['max_outflow_rate'] /= D_TO_H
-            state_init_config['sanitary_sewer']['max_outflow_rate'] /= D_TO_H
-            if wfdid in remove_urban_wfdids:
-                state_init_config['impeviousland']['area'] = 0
+        if wfdid in replace_wfdids:
+            if state_name == f'{wfdid}-ruralhydro':
+                state_init_config['delta_t'] = 3600
+                state_init_config['surface_runoff_routing_tank']['residence_time'] *= D_TO_H
+                state_init_config['subsurface_runoff_routing_tank']['residence_time'] *= D_TO_H
+                for landunit in state_init_config['landunits']:
+                    landunit['soil']['infiltration_capacity'] /= D_TO_H
+            if state_name == f'{wfdid}-river':
+                state_init_config['delta_t'] = 3600
+            if state_name == f'{wfdid}-urbanhydro':
+                state_init_config['delta_t'] = 3600
+                state_init_config['households']['per_capita_water_use'] = 150 / D_TO_H
+                state_init_config['storm_sewer']['max_outflow_rate'] /= D_TO_H
+                state_init_config['sanitary_sewer']['max_outflow_rate'] /= D_TO_H
+                if wfdid in remove_urban_wfdids:
+                    state_init_config['imperviousland']['area'] = 0
         if state_name in ['bishops_stortford_bishops_sto-wwtp', 'hatfield_heath_hatfield_heath-wwtp']:
             state_init_config['delta_t'] = 3600
             state_init_config['treatment_capacity'] /= D_TO_H
@@ -723,7 +734,7 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
             # ============================
             # 分配函数
             # ============================
-            def bartlett_lewis_daily_5min(daily_rain_mm, seed=42):
+            def bartlett_lewis_daily_5min(daily_rain_mm, seed=7):
                 """
                 Bartlett-Lewis 矩形脉冲模型：日降雨量 → 5分钟脉冲序列
                 
@@ -752,7 +763,7 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
                 
                 for _ in range(n_storms):
                     # 风暴到达时间
-                    storm_start = np.random.randint(0, n_steps)
+                    storm_start = 0#np.random.randint(0, n_steps)
                     # 风暴持续约50步 ≈ 4小时（几何分布，p=0.02 → 均值50）
                     storm_duration = np.random.geometric(p=0.02)
                     # 每风暴内细胞数量
@@ -805,12 +816,12 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
 
             for i in range(24 * 12):
                 dt = start_t + pd.Timedelta(minutes=5 * i)
-                rainfall_5min[dt] = rain_5min[i]
+                rainfall_5min[dt] = rain_5min[i] * 12 # [mm/5min] -> [mm/h] 因为swmm里面要mm/h
 
             for hour in range(24):
                 dt = start_t + pd.Timedelta(hours=hour)
                 # 小时总量 = 12个5分钟求和
-                rainfall_1hr[dt] = rain_5min[hour*12:(hour+1)*12].sum()
+                rainfall_1hr[dt] = rain_5min[hour*12:(hour+1)*12].sum() # [mm/5min] -> [mm/h]
                 hourly_reference_et[dt] = et_profile.get(hour, 0.0)
             
             state_init_config = {
@@ -833,10 +844,10 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
             
             for nodetype, NodeClass in nodetype_map.items():
                 if state_name.endswith(nodetype):
-                    nodes[state_name] = NodeClass(init_config)
+                    nodes[state_init_config['name']] = NodeClass(init_config)
                     break
             
-            if wfdid in ['1702', '1694']:
+            if wfdid in ['1702', '1703']:
                 state_init_config = {
                     'name': f'{wfdid}-datastorage_5min',
                     't': 0,
@@ -856,7 +867,7 @@ for group_idx, (wfdid, state_names) in enumerate(sorted(wfdid_groups.items())):
                 
                 for nodetype, NodeClass in nodetype_map.items():
                     if state_name.endswith(nodetype):
-                        nodes[state_name] = NodeClass(init_config)
+                        nodes[state_init_config['name']] = NodeClass(init_config)
                         break
         
 print(f"共创建 {len(nodes)} 个节点")
@@ -873,6 +884,7 @@ for wfdid in replace_wfdids:
 remove_patterns += ['bishops_stortford_bishops_sto-wwtp', 'hatfield_heath_hatfield_heath-wwtp']
 
 # 从原顺序中删除
+nodes_running_order = upper_lea_config['nodes_running_order']
 nodes_running_order = [n for n in nodes_running_order if not any(p in n for p in remove_patterns)]
 
 # 在前面添加新顺序
@@ -880,11 +892,15 @@ new_running_order = []
 for wfdid in replace_wfdids:
     if wfdid == '1702':
         new_running_order += [f'{wfdid}-datastorage_1hr', f'{wfdid}-ruralhydro', f'{wfdid}-urbanhydro'] + [f'{wfdid}-datastorage_5min', 'pyswmm_bishop'] * 12
-    elif wfdid == '1694':
+    elif wfdid == '1703':
         new_running_order += [f'{wfdid}-datastorage_1hr', f'{wfdid}-ruralhydro', f'{wfdid}-urbanhydro'] + [f'{wfdid}-datastorage_5min', 'pyswmm_harlow'] * 12
     else:
         new_running_order += [f'{wfdid}-datastorage_1hr', f'{wfdid}-ruralhydro', f'{wfdid}-urbanhydro']
-    new_running_order += ['bishops_stortford_bishops_sto-wwtp', 'hatfield_heath_hatfield_heath-wwtp']
+    if wfdid == '1819':
+        new_running_order += ['bishops_stortford_bishops_sto-wwtp']
+    if wfdid == '1822':
+        new_running_order += ['hatfield_heath_hatfield_heath-wwtp']
+    
     new_running_order += [f'{wfdid}-river']
 
 nodes_running_order = new_running_order * 24 + nodes_running_order
@@ -919,7 +935,7 @@ requests.append(RequestTemplate(
                 request_name = 'send_sewage_discharge',
                 request_type = 'output_order',
                 self_attr = 'total_outflow_volume',
-                to_node_type = 'RoutingTank',
+                to_node_type = 'RiverMuskingum',
                 to_node_spec = ('inflow', 'handle_pyswmm_total_outflow_volume'), # to_node_attr_name(s)/(to_node_attr_name, handler_name)
                 distribute_mode = 'sequential',
                 allocator = None, # IO_attr -> records
@@ -932,14 +948,14 @@ iotemplate.save_to_yaml('lib/nodes/pyswmm_module/iomanager_template.yaml')
 PySWMMNode = nodebuilder.build_class_from_folder('lib/nodes/pyswmm_module')
 # state config
 region = 'bishops_stortford'
-from datetime import datetime
+from datetime import datetime, timedelta
 config = {
     'name': 'pyswmm_bishop',
     't': 0,
     'delta_t': 300,
     'inp_file_path': rf'D:\Huawei\Independent\WatSysInt\5.0\upperlea\highfidelity_pyswmm\{region}\model_1.inp',
     'routing_step': 5,
-    '_sim_end_time': datetime(2000, 1, 3, 23, 59, 59)
+    '_sim_end_time': datetime.strptime(end_time, '%Y-%m-%d %H:%M:%S') - timedelta(seconds=1)
 }
 init_config = {'node_init_config': {'x': 1, 'y': 1}, 
                'state_init_config': config,
@@ -954,14 +970,13 @@ config = {
     'delta_t': 300,
     'inp_file_path': rf'D:\Huawei\Independent\WatSysInt\5.0\upperlea\highfidelity_pyswmm\{region}\model_1.inp',
     'routing_step': 5,
-    '_sim_end_time': datetime(2000, 1, 3, 23, 59, 59)
+    '_sim_end_time': datetime.strptime(end_time, '%Y-%m-%d %H:%M:%S') - timedelta(seconds=1)
 }
 init_config = {'node_init_config': {'x': 1, 'y': 2}, 
                'state_init_config': config,
                'save_config':{'total_outflow_volume': ('2000-01-01 00:00:00', '2020-12-31 00:00:00', 1),
                               }}
 nodes['pyswmm_harlow'] = PySWMMNode(init_config)
-# !!! 新增对应的data
 # %%
 ####################################
 # Arc
@@ -986,10 +1001,10 @@ for wfdid in replace_wfdids:
     arcs.append(Arc(from_node=nodes[f'{wfdid}-ruralhydro'], to_node=nodes[f'{wfdid}-datastorage_1hr']))
     arcs.append(Arc(from_node=nodes[f'{wfdid}-urbanhydro'], to_node=nodes[f'{wfdid}-datastorage_1hr']))
 
-arcs.append(Arc(from_node=nodes['pyswmm-bishop'], to_node=nodes['1702-datastorage_5min']))
-arcs.append(Arc(from_node=nodes['pyswmm-bishop'], to_node=nodes['1702-river']))
-arcs.append(Arc(from_node=nodes['pyswmm-harlow'], to_node=nodes['1694-datastorage_5min']))
-arcs.append(Arc(from_node=nodes['pyswmm-harlow'], to_node=nodes['1694-river']))
+arcs.append(Arc(from_node=nodes['pyswmm_bishop'], to_node=nodes['1702-datastorage_5min']))
+arcs.append(Arc(from_node=nodes['pyswmm_bishop'], to_node=nodes['1702-river']))
+arcs.append(Arc(from_node=nodes['pyswmm_harlow'], to_node=nodes['1703-datastorage_5min']))
+arcs.append(Arc(from_node=nodes['pyswmm_harlow'], to_node=nodes['1703-river']))
 
 print(f"共创建 {len(arcs)} 条 arc")
 
@@ -1004,22 +1019,33 @@ model.add_arcs(arcs)
 model.connect_nodes_arcs(draw_topology_graph = False)
 
 model.set_running_time_range(start_time, end_time)
+
+# 检查运行次数是否匹配
+for node_name in model.node_run_counts:
+    required = model.node_run_counts[node_name]
+    actual = sum(1 for n in nodes_running_order if n == node_name)
+    if required != actual:
+        print(f"{node_name}: required={required}, actual={actual} MISMATCH")
+
 model.set_nodes_running_order(nodes_running_order, draw_gantt_chart=False)
 
-model.run()
+if __name__ == '__main__':
+    import multiprocessing
+    multiprocessing.freeze_support()
+    model.run()
 
-# %%
-# visualise
-import matplotlib.pyplot as plt
-import pandas as pd
-fig, axs = plt.subplots(2, 1)
-# 读取结果
-results = pd.read_parquet(f"simulation_results_{model.name}.parquet").set_index('time')
+# # %%
+# # visualise
+# import matplotlib.pyplot as plt
+# import pandas as pd
+# fig, axs = plt.subplots(2, 1)
+# # 读取结果
+# results = pd.read_parquet(f"simulation_results_{model.name}.parquet").set_index('time')
 
-for river_name in ['1695-river', '1703-river']:
-    result = results.groupby('node').get_group(river_name)['value'] / 86400
-    result.plot(ax = axs[0], label = river_name)
-    axs[0].legend()
+# for river_name in ['1695-river', '1703-river']:
+#     result = results.groupby('node').get_group(river_name)['value'] / 86400
+#     result.plot(ax = axs[0], label = river_name)
+#     axs[0].legend()
 
 
 

@@ -84,6 +84,41 @@ request_templates:
         __module__: core.templates.iotemplate
   output_order:
     surface_runoff:
+      WaterQualityMLP||send_surface_runoffs_to_mlp:
+        request_name: send_surface_runoffs_to_mlp
+        request_type: output_order
+        self_attr: surface_runoff
+        to_node_type: WaterQualityMLP
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - surface_runoff
+          - handle_surface_runoff
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
       RiverMuskingum||send_surface_runoffs:
         request_name: send_surface_runoffs
         request_type: output_order
@@ -120,6 +155,41 @@ request_templates:
         __class__: RequestTemplate
         __module__: core.templates.iotemplate
     subsurface_runoff:
+      WaterQualityMLP||send_subsurface_runoffs_to_mlp:
+        request_name: send_subsurface_runoffs_to_mlp
+        request_type: output_order
+        self_attr: subsurface_runoff
+        to_node_type: WaterQualityMLP
+        to_node_spec:
+          __python_tuple__: true
+          items:
+          - subsurface_runoff
+          - handle_subsurface_runoff
+        distribute_mode: sequential
+        allocator:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_output_order_allocator
+        collector:
+          __callable__: true
+          module: core.templates.iotemplate
+          qualname: RequestTemplate.default_sequential_output_order_collector
+        auxiliary_attrs: []
+        dependencies: []
+        dep_manager:
+          registry:
+            utilities:
+              module_path: core.utilities
+              module_class: ''
+              init_params: {}
+            constants:
+              module_path: core.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: core.dependencymanager
+        __class__: RequestTemplate
+        __module__: core.templates.iotemplate
       RiverMuskingum||send_subsurface_runoffs:
         request_name: send_subsurface_runoffs
         request_type: output_order
@@ -156,21 +226,21 @@ request_templates:
         __class__: RequestTemplate
         __module__: core.templates.iotemplate
     percolation:
-      GW_MF6||send_percolation:
+      GroundwaterTank||send_percolation:
         request_name: send_percolation
         request_type: output_order
         self_attr: percolation
-        to_node_type: GW_MF6
+        to_node_type: GroundwaterTank
         to_node_spec:
           __python_tuple__: true
           items:
-          - rch_data
-          - handle_ruralhydro_percolation
+          - recharge
+          - handle_recharge
         distribute_mode: sequential
         allocator:
           __callable__: true
           module: lib.nodes.ruralhydro.iomanager_template
-          qualname: assign_percolation_with_name
+          qualname: add_self_name
         collector:
           __callable__: true
           module: core.templates.iotemplate

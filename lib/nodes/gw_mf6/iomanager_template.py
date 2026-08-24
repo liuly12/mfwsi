@@ -66,3 +66,43 @@ def handle_ruralhydro_percolation(input_attr, request, auxiliary_attrs):
     
     return input_attr, request
 
+def handle_urbanhydro_leakage(input_attr, request, auxiliary_attrs):
+    cell_area = auxiliary_attrs['cell_area']
+    
+    # 创建 land_name -> index 的映射
+    land_index = {}
+    for i, record in enumerate(input_attr):
+        # record[0] = cellid, record[1] = recharge, record[2] = boundname (即 land_name)
+        land_name = record[2]
+        if land_name not in land_index:
+            land_index[land_name] = []
+        land_index[land_name].append(i)
+    
+    # 处理每个城区的渗漏
+    for land_name, leakage in request.info.items():
+        volume_m3_d = leakage.volume
+        
+        if land_name in land_index:
+            indices = land_index[land_name]
+            n_cells = len(indices)
+            
+            if n_cells == 0:
+                continue
+            
+            # 每个网格分配均等的渗漏量
+            leakage_per_cell = volume_m3_d / n_cells
+            
+            for idx in indices:
+                cellid = input_attr[idx][0]
+                row, col = cellid[1], cellid[2]
+                
+                # 体积流量 → 补给率 (m/d)
+                leakage_rate = leakage_per_cell / cell_area[row, col]
+                
+                # ✅ 关键区别：累加到现有的 recharge 值上
+                record = list(input_attr[idx])
+                record[1] += leakage_rate  # 使用 += 累加
+                input_attr[idx] = tuple(record)
+    
+    return input_attr, request
+

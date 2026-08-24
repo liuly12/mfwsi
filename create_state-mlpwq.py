@@ -332,6 +332,32 @@ def _plot_training_curves(self):
     plt.savefig(plot_path, dpi=150, bbox_inches='tight')
     print(f"训练曲线已保存: {plot_path}")
     plt.close()
+    
+    # 把用于绘图的数据保存下来以便未来查看和复原这些图片，包括观测值/预测值/损失曲线的数据
+    # ==================== 保存绘图数据 ====================
+    plot_data = {
+        'sample_index': list(range(len(preds))),
+        'observed': targs.tolist(),
+        'predicted': preds.tolist(),
+        'is_train': [1 if i < n_train else 0 for i in range(len(preds))],
+    }
+    plot_df = pd.DataFrame(plot_data)
+    csv_path = os.path.join(self.model_dir, f"train_data_{self.wfdid}_{output_str}.csv")
+    plot_df.to_csv(csv_path, index=False)
+    
+    # 保存损失曲线数据
+    loss_data = {
+        'epoch': list(range(1, len(stats['train_losses']) + 1)),
+        'train_loss': stats['train_losses'],
+        'val_loss': stats['val_losses'],
+        'best_epoch': [best_epoch] * len(stats['train_losses']),
+    }
+    loss_df = pd.DataFrame(loss_data)
+    loss_csv_path = os.path.join(self.model_dir, f"loss_data_{self.wfdid}_{output_str}.csv")
+    loss_df.to_csv(loss_csv_path, index=False)
+    
+    print(f"绘图数据已保存: {csv_path}")
+    print(f"损失数据已保存: {loss_csv_path}")
 
 
 def _print_training_summary(self):
