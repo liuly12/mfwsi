@@ -29,5 +29,7 @@ jobs:
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
     - name: Run tests with pytest
+      env:
+        PYTHONPATH: .
       run: |
         pytest tests/ -v
