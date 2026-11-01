@@ -5,16 +5,15 @@ Created on Sun Jan  4 10:02:52 2026
 @author: leyan
 """
 from typing import Dict, List, Any
-from datetime import timedelta
 import inspect
 
-from core.utils.deferredexpression import DeferredExpr, build_context, resolve_path_from
+from core.utils.deferred_expression import DeferredExpr, build_context, resolve_path_from
 from core.structure.module import Module
-from core.communication.bulletin_board_registry import CommunicationRegistry
+from core.communication.bulletin_board_registry import BulletinBoardRegistry
 
 # Utility functions
 from core.utils.config_tools import deep_merge_configs
-from core.utils.submodule_ordering import build_resolve_graph, topo_sort
+from core.utils.submodule_ordering import build_variable_graph, sort_submodules
 from core.utils.module_loader import scan_module_family, load_class_from_path
 
 
@@ -35,7 +34,7 @@ class CompositeModule(Module):
         
         # --- Communication Management ---
         self._bulletinboard = {}  
-        self._comm_registry = CommunicationRegistry(self._bulletinboard, self)
+        self._comm_registry = BulletinBoardRegistry(self._bulletinboard, self)
         
         self._init_type_defaults(kwargs)
 
@@ -68,8 +67,8 @@ class CompositeModule(Module):
         self._resolve_dynamic_modules()
         
         all_configs = {**self._pending_module_configs}
-        graph = build_resolve_graph(all_configs)
-        order = topo_sort(graph)
+        graph = build_variable_graph(all_configs)
+        order = sort_submodules(graph)
 
         for module_name in order:
             if module_name not in all_configs:
@@ -293,7 +292,7 @@ class CompositeModule(Module):
         # Execute in the specified running order
         for behaviour_name in self._behaviour_running_order:
             if ':' in behaviour_name:
-                _, module_name = behaviour_name.split(':', 1)
+                module_name, _ = behaviour_name.split(':', 1)
                 module = self._comm_registry.resolve_module(module_name)
     
                 # Acquire -> Run -> Publish -> Advance Time
@@ -301,7 +300,7 @@ class CompositeModule(Module):
                 module.run_behaviours()
                 self._comm_registry.execute_publish(module_name)
     
-                module.t += timedelta(seconds=module.delta_t)
+                module.step_time()
     
             else:
                 my_name = self.__class__.__name__
