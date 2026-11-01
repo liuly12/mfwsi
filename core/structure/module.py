@@ -4,9 +4,9 @@ Created on Sun Jan  4 10:02:52 2026
 
 @author: leyan
 """
-from typing import Dict, Tuple, List, Any
+from typing import Dict, Tuple, List, Any, Union
 from core.utils import dict_tools, deferred_expression
-
+from datetime import datetime, timedelta
 
 class Module:
     """
@@ -45,6 +45,7 @@ class Module:
         # Time and timestep
         self.t = kwargs.get('t', None)
         self.delta_t = kwargs.get('delta_t', None)
+        self._validate_time_types() # Enforce strict time type validation
         
         # Store a copy of the initial config
         self._init_config = dict_tools.deep_copy(kwargs)
@@ -119,6 +120,31 @@ class Module:
         
         for behaviour_name in self._behaviour_running_order:
             getattr(self, behaviour_name)()
+
+    # -------------------------------------------------------------------------
+    # Time management
+    # -------------------------------------------------------------------------
+    def _validate_time_types(self) -> None:
+        """
+        Validates that 't' is a datetime object and 'delta_t' is a number.
+        Ensures consistency for physical calendar time in water system modeling.
+        """
+        if self.t is not None and not isinstance(self.t, datetime):
+            raise TypeError(
+                f"Module '{self._name}' initialization failed: 't' must be a datetime object. "
+                f"Got {type(self.t).__name__} instead."
+            )
+            
+        if self.delta_t is not None and not isinstance(self.delta_t, (int, float)):
+            raise TypeError(
+                f"Module '{self._name}' initialization failed: 'delta_t' must be a number (seconds). "
+                f"Got {type(self.delta_t).__name__} instead."
+            )
+
+    def step_time(self) -> None:
+        """Advance the module's local time by its timestep."""
+        if self.t is not None and self.delta_t is not None:
+            self.t += timedelta(seconds=self.delta_t)
 
     # -------------------------------------------------------------------------
     # Internal Communication (Publish / Acquire)
