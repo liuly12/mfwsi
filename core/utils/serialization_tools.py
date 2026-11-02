@@ -38,7 +38,12 @@ class SerializationTools:
 
         # 4. Handle dict
         if isinstance(value, dict):
-            return {k: SerializationTools.serialize_value(v) for k, v in value.items()}
+            result = {}
+            for k, v in value.items():
+                # Convert tuple keys to '||' string immediately
+                new_key = '||'.join(str(x) for x in k) if isinstance(k, tuple) else k
+                result[new_key] = SerializationTools.serialize_value(v)
+            return result
 
         # 5. Handle custom objects
         if hasattr(value, '__dict__'):
