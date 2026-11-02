@@ -15,6 +15,8 @@ class CodeGenerator:
         base_class_name = template.base_class
         
         lines.append(f"# -*- coding: utf-8 -*-")
+        # Enable deferred evaluation of type annotations (PEP 563)
+        lines.append("from __future__ import annotations")
         lines.append(f"# Auto-generated module code for: {class_name}\n")
         
         # 1. Imports
