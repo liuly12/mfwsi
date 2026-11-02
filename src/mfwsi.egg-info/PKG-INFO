@@ -1,0 +1,14 @@
+Metadata-Version: 2.4
+Name: mfwsi
+Version: 0.1.0
+Summary: Multi-Fidelity Water System Integration framework
+Author: Leyan
+License-Expression: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.20.0
+Requires-Dist: matplotlib>=3.5.0
+Requires-Dist: PyYAML>=6.0
+
+# mfwsi
+ multi-fidelity water system integration modelling framework
