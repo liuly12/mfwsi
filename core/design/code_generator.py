@@ -18,7 +18,7 @@ class CodeGenerator:
         lines.append(f"# Auto-generated module code for: {class_name}\n")
         
         # 1. Imports
-        lines.append("from core.utils import utilities")
+        lines.append("from core.utils.config_tools import deep_merge_configs")
         lines.append("from core.utils.deferred_expression import DeferredExpr")
         for alias, dep in template.dep_manager.registry.items():
             if dep['module_class']:

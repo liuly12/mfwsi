@@ -33,8 +33,14 @@ def test_generate_basic_skeleton():
     
     # Verify basic imports and class definition
     assert "# -*- coding: utf-8 -*-" in code
-    assert "from core.utils import utilities" in code
+    
+    # 验证强制依赖
+    assert "from core.utils.config_tools import deep_merge_configs" in code
     assert "from core.utils.deferred_expression import DeferredExpr" in code
+    
+    assert "import core.utilities as utilities" not in code
+    assert "import core.utils.constants as constants" in code
+    
     assert "from core.structure.module import Module as Module" in code
     assert "class MyTestModule(Module):" in code
     assert '"""Auto-generated module: MyTestModule"""' in code

@@ -37,10 +37,12 @@ def test_template_base_initialization():
     """Test that default dependencies are registered on init."""
     template = TemplateBase()
     
-    assert 'utilities' in template.dep_manager.registry
-    assert template.dep_manager.registry['utilities']['module_path'] == 'core.utilities'
+    # 'utilities' has been removed from the framework, so we only check 'constants'
     assert 'constants' in template.dep_manager.registry
-    assert template.dep_manager.registry['constants']['module_path'] == 'core.constants'
+    assert template.dep_manager.registry['constants']['module_path'] == 'core.utils.constants'
+    
+    # Ensure 'utilities' is NOT in the registry
+    assert 'utilities' not in template.dep_manager.registry
 
 
 # =========================================================================

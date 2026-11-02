@@ -11,8 +11,7 @@ class TemplateBase:
 
     def __init__(self):
         self.dep_manager = DependencyManager()
-        self.dep_manager.register('utilities', 'core.utilities')
-        self.dep_manager.register('constants', 'core.constants')
+        self.dep_manager.register('constants', 'core.utils.constants')
 
     def _get_state(self) -> dict:
         """Extract current state, excluding private attributes and dep_manager."""
