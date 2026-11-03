@@ -109,7 +109,7 @@ class CodeGenerator:
                 try:
                     source = inspect.getsource(func)
                     indented_source = "\n".join("    " + line for line in source.splitlines())
-                    lines.append(source)
+                    lines.append(indented_source)
                 except (TypeError, OSError):
                     raise RuntimeError(f"Cannot extract source for behavior '{func.__name__}'. "
                                        f"Ensure it is defined in a valid .py file.")
