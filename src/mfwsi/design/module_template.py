@@ -20,7 +20,7 @@ class ModuleTemplate(TemplateBase):
         self.attrs = {
             'inputs': {},
             'outputs': {},
-            'states': {}, 
+            'state_vars': {}, 
             'parameters': {}
         }
         self.class_attrs = {}

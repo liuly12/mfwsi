@@ -70,17 +70,17 @@ def test_add_attr_invalid_type():
 def test_remove_attr():
     """Test removing an existing attribute."""
     template = ModuleTemplate("Test")
-    template.add_attr("temp", "states", 25.0)
-    template.remove_attr("states", "temp")
+    template.add_attr("temp", "state_vars", 25.0)
+    template.remove_attr("state_vars", "temp")
     
-    assert "temp" not in template.attrs["states"]
+    assert "temp" not in template.attrs["state_vars"]
 
 
 def test_remove_attr_not_found():
     """Test that removing a non-existent attribute raises ValueError."""
     template = ModuleTemplate("Test")
     with pytest.raises(ValueError, match="Attribute 'missing' not found"):
-        template.remove_attr("states", "missing")
+        template.remove_attr("state_vars", "missing")
 
 
 def test_set_type_default():
@@ -142,7 +142,7 @@ def test_remove_behaviours():
 def test_set_behaviour_running_order():
     """Test setting a valid running order."""
     template = ModuleTemplate("Test")
-    template.add_attr("my_submodule", "states", None)
+    template.add_attr("my_submodule", "state_vars", None)
     template.add_behaviours("running_behaviours", [valid_run_behavior])
     
     # 'valid_run_behavior' is a direct behaviour, 'module:my_submodule' is a sub-module
