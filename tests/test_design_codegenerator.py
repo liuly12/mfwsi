@@ -33,12 +33,15 @@ def test_generate_basic_skeleton():
     
     # Verify basic imports and class definition
     assert "# -*- coding: utf-8 -*-" in code
+    assert "from __future__ import annotations" in code
     
-    # 验证强制依赖
+    # Verify mandatory dependencies
     assert "from mfwsi.utils.config_tools import deep_merge_configs" in code
     assert "from mfwsi.utils.deferred_expression import DeferredExpr" in code
     
+    # Verify utilities is no longer in the default registry
     assert "import mfwsi.utilities as utilities" not in code
+    # Verify constants is still registered correctly
     assert "import mfwsi.utils.constants as constants" in code
     
     assert "from mfwsi.structure.module import Module as Module" in code
@@ -81,11 +84,11 @@ def test_generate_attributes_branches():
     # 1. Normal attribute
     template.add_attr("inflow", "inputs", 10.0)
     
-    # 2. Fixed sub-module
-    template.add_attr("river", "states", {"_class": "RiverModule", "init_config": {}})
+    # 2. Fixed sub-module (Changed "states" to "state_vars")
+    template.add_attr("river", "state_vars", {"_class": "RiverModule", "init_config": {}})
     
     # 3. Dynamic module family
-    template.add_attr("soils", "states", {"family": "SoilFamily", "default_items": ["a"]})
+    template.add_attr("soils", "state_vars", {"family": "SoilFamily", "default_items": ["a"]})
     
     code = CodeGenerator.generate(template)
     
