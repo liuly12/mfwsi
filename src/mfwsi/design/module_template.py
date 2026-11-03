@@ -10,10 +10,11 @@ from mfwsi.design.template_base import TemplateBase
 class ModuleTemplate(TemplateBase):
     """Template for developing new modules (formerly StateTemplate)."""
 
-    def __init__(self, class_name: str, base_class: str = 'Module'):
+    def __init__(self, class_name: str, base_class: str = 'Module', category: str = 'general'):
         super().__init__()
         self.class_name = class_name
         self.base_class = base_class
+        self.category = category
         
         # Attribute classifications aligned with the paper
         self.attrs = {

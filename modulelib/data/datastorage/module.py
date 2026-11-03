@@ -39,12 +39,9 @@ class DataStorage(Module):
             data_storage = getattr(self, data_type)
             for data_name, data in data_storage.items():
                 if data_type == 'timeseries_data':
-                    # Initialize time series data to None, to be updated later
                     setattr(self, data_name, None)
                 else:
-                    # Initialize constant data to its value
                     setattr(self, data_name, data)
-                # Note: The base Module class uses 'state_vars' instead of 'states'
                 self._attr_types['state_vars'].append(data_name)
 
     def transform_fmt(self):

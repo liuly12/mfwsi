@@ -18,20 +18,27 @@ class ModuleBuilder:
     def build(cls, template: 'ModuleTemplate', is_temp: bool = False, output_dir: Path = None) -> type:
         """
         Main entry point for building a module.
+        Generates code, writes to file, and imports it.
         """
         class_name = template.class_name
         
         # 1. Determine output directory
         if is_temp:
             base_dir = Path(tempfile.mkdtemp())
-        elif output_dir:
-            base_dir = Path(output_dir)
+        elif output_dir is not None:
+            # If an explicit output_dir is provided (e.g., in tests), use it.
+            base_dir = Path(output_dir) / template.category
         else:
+            # Default to project_root/modulelib/<category>
             project_root = Path(__file__).resolve().parent.parent.parent.parent
-            base_dir = project_root / "modulelib"
+            base_dir = project_root / "modulelib" / template.category
             
         module_dir = base_dir / class_name.lower()
         module_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Ensure __init__.py exists at both category and module levels
+        (module_dir / "__init__.py").touch()
+        (base_dir / "__init__.py").touch()
         
         # 2. Generate and save source code
         source_code = CodeGenerator.generate(template)
@@ -39,19 +46,8 @@ class ModuleBuilder:
         with open(file_path, 'w', encoding='utf-8') as f:
             f.write(source_code)
             
-        # Create __init__.py for the package
-        (module_dir / "__init__.py").touch()
-        
-        # 3. Note: YAML template saving has been removed as per SSOT principle.
-        
-        # 4. Dynamically load the class from the file
+        # 3. Dynamically load the class from the file
         cls = cls._load_class_from_file(module_dir, class_name)
-        
-        # 5. Cleanup temp dir if needed
-        if is_temp:
-            # Note: On Windows, you might not be able to delete immediately
-            # because Python holds the file handle. In that case, rely on OS temp cleanup.
-            pass
             
         return cls
 
@@ -70,7 +66,7 @@ class ModuleBuilder:
             except Exception:
                 pass
 
-        # 获取 src 目录并加入 sys.path，防止动态加载时找不到 mfwsi 包
+        # Ensure the src directory is in sys.path
         src_path = Path(__file__).resolve().parent.parent.parent
         if str(src_path) not in sys.path:
             sys.path.insert(0, str(src_path))

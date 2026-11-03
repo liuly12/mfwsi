@@ -11,8 +11,13 @@ from mfwsi.design import ModuleTemplate, ModuleBuilder
 # =========================================================================
 # 1. Define the Module Template
 # =========================================================================
-# Note: Base class is now 'Module' instead of 'State'
-template = ModuleTemplate(class_name='DataStorage', base_class='Module')
+# Note: Base class is 'Module'. We specify category='data' so it is saved 
+# to modulelib/data/datastorage/
+template = ModuleTemplate(
+    class_name='DataStorage', 
+    base_class='Module', 
+    category='data'
+)
 
 # Add parameters (they will be instantiated with defaults)
 template.add_attr(
@@ -40,12 +45,9 @@ def initialise_data_attrs(self):
         data_storage = getattr(self, data_type)
         for data_name, data in data_storage.items():
             if data_type == 'timeseries_data':
-                # Initialize time series data to None, to be updated later
                 setattr(self, data_name, None)
             else:
-                # Initialize constant data to its value
                 setattr(self, data_name, data)
-            # Note: The base Module class uses 'state_vars' instead of 'states'
             self._attr_types['state_vars'].append(data_name)
 
 def to_datetime(self, time_vals: List):
@@ -93,13 +95,13 @@ template.add_behaviours(behaviour_type='initialisation_behaviours', behaviours=[
 template.add_behaviours(behaviour_type='running_behaviours', behaviours=[update_data])
 template.add_behaviours(behaviour_type='auxiliary_behaviours', behaviours=[to_datetime])
 
-# Register the datetime dependency (generates: from datetime import datetime as datetime)
+# Register the datetime dependency
 template.dep_manager.register('datetime', 'datetime', 'datetime')
 
 # =========================================================================
 # 4. Build the Module
 # =========================================================================
-# This will automatically generate modulelib/datastorage/module.py and load it
+# This will automatically generate modulelib/data/datastorage/module.py and load it
 print("Building DataStorage module...")
 DataStorage = ModuleBuilder.build(template, is_temp=False)
 
@@ -108,9 +110,8 @@ DataStorage = ModuleBuilder.build(template, is_temp=False)
 # =========================================================================
 config = {
     'name': 'datastorage',
-    # New rule: 't' must be a datetime object. We start at 00:00:00.
     't': datetime(2024, 5, 20, 0, 0, 0),
-    'delta_t': 1, # Timestep in seconds
+    'delta_t': 1,
     'timeseries_data': {
         'temperature': {
             '2024-05-20 00:00:00': 20, 
@@ -129,13 +130,11 @@ config = {
 # Instantiate
 datastorage = DataStorage(**config)
 
-# IMPORTANT: Since initialisation_behaviours are not automatically executed in __init__,
-# we must call them manually here to set up the dynamic attributes and transform time formats.
+# Manually execute initialisation behaviours
 datastorage.initialise_data_attrs()
 datastorage.transform_fmt()
 
 # Test the 'update_data' running behaviour
-# We manually advance the time to the 4th second
 target_time = datetime(2024, 5, 20, 0, 0, 4)
 datastorage.t = target_time
 
