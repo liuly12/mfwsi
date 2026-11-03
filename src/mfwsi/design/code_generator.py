@@ -33,7 +33,6 @@ class CodeGenerator:
         for func in template.module_level_functions:
             try:
                 source = inspect.getsource(func)
-                indented_source = "\n".join("    " + line for line in source.splitlines())
                 lines.append(source)
             except (TypeError, OSError):
                 raise RuntimeError(
@@ -109,6 +108,7 @@ class CodeGenerator:
             for func in behaviours:
                 try:
                     source = inspect.getsource(func)
+                    indented_source = "\n".join("    " + line for line in source.splitlines())
                     lines.append(source)
                 except (TypeError, OSError):
                     raise RuntimeError(f"Cannot extract source for behavior '{func.__name__}'. "
