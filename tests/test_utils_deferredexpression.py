@@ -169,15 +169,32 @@ def test_resolve_path_from_index_out_of_range():
         resolve_path_from(obj, ["items", "5"], "mod_a.items.5")
 
 
-def test_resolve_path_from_invalid_traversal():
+def test_resolve_path_from_attribute_on_leaf_value():
     """
-    Test that traversing into a non-CompositeModule before the end of the path 
-    raises AttributeError (Leaf modules cannot be traversed further).
+    Test that a path continuing past a scalar leaf value fails with a clear
+    AttributeError. Leaf modules (non-scalars) CAN be traversed — this test
+    only verifies the failure case where the target attribute truly does not exist.
     """
     obj = MockLeafModule()
-    # Trying to traverse INTO the 'depth' attribute (which is a float) to find something else
-    with pytest.raises(AttributeError, match="Cannot traverse into 'depth'"):
+    with pytest.raises(AttributeError, match="Attribute 'sub_attr' not found at 'depth.sub_attr'"):
         resolve_path_from(obj, ["depth", "sub_attr"], "mod_a.depth.sub_attr")
+
+def test_resolve_path_from_traversal_into_leaf_module():
+    """
+    Test that traversing through a leaf module (which has no _defined_modules)
+    is allowed, as long as the target attribute exists. This is what makes
+    `self.vegetation.rooting_depth` resolvable.
+    """
+    class Vegetation:
+        def __init__(self):
+            self.rooting_depth = 1.0
+
+    class Root:
+        def __init__(self):
+            self.vegetation = Vegetation()
+
+    result = resolve_path_from(Root(), ["vegetation", "rooting_depth"], "self.vegetation.rooting_depth")
+    assert result == 1.0
 
 
 # =========================================================================

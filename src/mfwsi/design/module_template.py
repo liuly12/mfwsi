@@ -36,6 +36,8 @@ class ModuleTemplate(TemplateBase):
         # Register default base dependencies
         if base_class == 'Module':
             self.dep_manager.register('Module', 'mfwsi.structure.module', 'Module')
+        elif base_class == 'CompositeModule':
+            self.dep_manager.register('CompositeModule', 'mfwsi.structure.composite_module', 'CompositeModule')
 
     # --------------------------------- Attribute Methods
     def add_class_attr(self, attr_name: str, attr_value: Any) -> None:

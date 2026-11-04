@@ -6,6 +6,7 @@ Created on Sun Jan  4 10:02:52 2026
 """
 from typing import Dict, List, Any
 import inspect
+import sys
 
 from mfwsi.utils.deferred_expression import DeferredExpr, build_context, resolve_path_from
 from mfwsi.structure.module import Module
@@ -210,7 +211,19 @@ class CompositeModule(Module):
         if module_class is None:
             module_class = module_config.get('_class')
             if isinstance(module_class, str):
-                module_class = load_class_from_path(module_class)
+                if '.' in module_class:
+                    # 情况 A：带点号的绝对路径，直接交给 module_loader
+                    module_class = load_class_from_path(module_class)
+                else:
+                    # 情况 B：简单类名，必须从当前模块的全局命名空间找
+                    current_module = sys.modules.get(self.__class__.__module__)
+                    if current_module and hasattr(current_module, module_class):
+                        module_class = getattr(current_module, module_class)
+                    else:
+                        raise ImportError(
+                            f"Cannot resolve class '{module_class}' in module "
+                            f"'{self.__class__.__module__}'. Ensure it is imported in the generated code."
+                        )
         class_name = module_class.__name__
     
         type_default = self._type_defaults.get(class_name, {})
@@ -292,7 +305,7 @@ class CompositeModule(Module):
         # Execute in the specified running order
         for behaviour_name in self._behaviour_running_order:
             if ':' in behaviour_name:
-                module_name, _ = behaviour_name.split(':', 1)
+                _, module_name = behaviour_name.split(':', 1)
                 module = self._comm_registry.resolve_module(module_name)
     
                 # Acquire -> Run -> Publish -> Advance Time

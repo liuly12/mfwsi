@@ -151,8 +151,8 @@ def test_run_behaviours_orchestration(composite_mod):
     composite_mod._comm_registry.register_acquire("Sink", {("Source", "outflow"): "inflow"})
     
     composite_mod._behaviour_running_order = [
-        "Source:run_behaviours",
-        "Sink:run_behaviours"
+        "Module:Source",
+        "Module:Sink"
     ]
 
     with patch.object(composite_mod, '_validate_behaviour_running_order'):

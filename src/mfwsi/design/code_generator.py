@@ -100,6 +100,14 @@ class CodeGenerator:
         lines.append("        if hasattr(self, '_auto_resolve'):")
         lines.append("            self._auto_resolve()")
         lines.append("")
+        
+        # 3f. Execute initialisation behaviours
+        init_behaviours = template.behaviours.get('initialisation_behaviours', [])
+        if init_behaviours:
+            lines.append("        # --- Execute Initialisation Behaviours ---")
+            for behaviour in init_behaviours:
+                lines.append(f"        self.{behaviour.__name__}()")
+            lines.append("")
 
         # 4. Behaviour Methods
         for b_type, behaviours in template.behaviours.items():

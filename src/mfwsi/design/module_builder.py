@@ -66,10 +66,13 @@ class ModuleBuilder:
             except Exception:
                 pass
 
-        # Ensure the src directory is in sys.path
-        src_path = Path(__file__).resolve().parent.parent.parent
+        project_root = Path(__file__).resolve().parent.parent.parent.parent
+        src_path = project_root / "src"
+        
         if str(src_path) not in sys.path:
             sys.path.insert(0, str(src_path))
+        if str(project_root) not in sys.path:
+            sys.path.insert(0, str(project_root))
 
         module_name = f"dynamic_module_{class_name.lower()}_{uuid.uuid4().hex[:8]}"
             

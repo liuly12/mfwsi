@@ -86,30 +86,26 @@ class DeferredExpr:
 # Context Resolution Helpers (原 context_resolver 的功能)
 # =========================================================================
 def resolve_path_from(root_obj: Any, path_parts: List[str], full_path: str) -> Any:
-    """Traverses an object's attributes to resolve a dot-separated path."""
     current = root_obj
     walked = []
     for i, part in enumerate(path_parts):
         walked.append(part)
         partial_path = '.'.join(walked)
-        
+
         if isinstance(current, list) and part.isdigit():
             idx = int(part)
             if idx >= len(current):
                 raise IndexError(f"Index {idx} out of range for path '{full_path}'")
             current = current[idx]
             continue
-    
+
         if not hasattr(current, part):
-            raise AttributeError(f"Attribute '{part}' not found at '{partial_path}' in path '{full_path}'")
-    
+            raise AttributeError(
+                f"Attribute '{part}' not found at '{partial_path}' in path '{full_path}'"
+            )
+
         current = getattr(current, part)
-        
-        # Ensure we only traverse deeper if it's a list or a CompositeModule
-        if i < len(path_parts) - 1:
-            if not isinstance(current, list) and not hasattr(current, '_defined_modules'):
-                raise AttributeError(f"Cannot traverse into '{partial_path}' (Not a CompositeModule or list)")
-            
+
     return current
 
 def build_context(composite_obj: Any, required_vars: List[str]) -> Dict[str, Any]:
