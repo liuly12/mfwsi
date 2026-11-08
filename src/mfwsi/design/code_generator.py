@@ -3,7 +3,6 @@
 Generates Python source code from a ModuleTemplate.
 """
 import inspect
-from pathlib import Path
 
 class CodeGenerator:
     """Generates executable Python code strings from a template."""

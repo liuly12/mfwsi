@@ -3,8 +3,8 @@
 Base class for all templates.
 """
 import yaml
-from mfwsi.utils.dependency_manager import DependencyManager
-from mfwsi.utils.serialization_tools import SerializationTools
+from mfwsi.core.dependency_manager import DependencyManager
+from mfwsi.core.serialization_tools import SerializationTools
 
 class TemplateBase:
     """Base class for development templates."""

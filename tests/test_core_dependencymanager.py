@@ -5,7 +5,7 @@ Validates dependency registration, removal, dynamic loading, and injection.
 """
 import pytest
 import types
-from mfwsi.utils.dependency_manager import DependencyManager
+from mfwsi.core.dependency_manager import DependencyManager
 
 
 # =========================================================================

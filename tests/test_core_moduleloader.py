@@ -5,8 +5,8 @@ Validates dynamic module family scanning, strict path control, and class path re
 """
 import pytest
 from pathlib import Path
-from mfwsi.utils import module_loader
-from mfwsi.utils.module_loader import scan_module_family, load_class_from_path
+from mfwsi.core import module_loader
+from mfwsi.core.module_loader import scan_module_family, load_class_from_path
 from mfwsi.structure.module import Module
 
 

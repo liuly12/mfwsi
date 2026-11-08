@@ -14,8 +14,8 @@ from mfwsi.communication.bulletin_board_registry import BulletinBoardRegistry
 
 # Utility functions
 from mfwsi.utils.config_tools import deep_merge_configs
-from mfwsi.utils.submodule_ordering import build_variable_graph, sort_submodules
-from mfwsi.utils.module_loader import scan_module_family, load_class_from_path
+from mfwsi.structure.submodule_ordering import build_variable_graph, sort_submodules
+from mfwsi.core.module_loader import scan_module_family, load_class_from_path
 
 
 class CompositeModule(Module):

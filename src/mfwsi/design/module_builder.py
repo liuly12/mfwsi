@@ -3,13 +3,11 @@
 Builds and loads modules from ModuleTemplates.
 """
 from pathlib import Path
-import importlib.util
-import sys
 import tempfile
 import shutil
-import uuid
 
 from mfwsi.design.code_generator import CodeGenerator
+from mfwsi.core.module_loader import _load_classes_from_file
 
 class ModuleBuilder:
     """Factory for generating and loading modules from templates."""
@@ -60,7 +58,6 @@ class ModuleBuilder:
         the same file from being loaded twice and causing identity conflicts 
         (e.g., failing `isinstance` checks).
         """
-        from mfwsi.utils.module_loader import _load_classes_from_file
 
         file_path = module_dir / "module.py"
         

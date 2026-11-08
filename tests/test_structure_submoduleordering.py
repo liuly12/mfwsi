@@ -5,7 +5,7 @@ Validates dependency graph construction, topological sorting, and cycle detectio
 """
 import pytest
 from mfwsi.utils.deferred_expression import DeferredExpr
-from mfwsi.utils.submodule_ordering import (
+from mfwsi.structure.submodule_ordering import (
     build_variable_graph,
     sort_submodules,
     find_cycle

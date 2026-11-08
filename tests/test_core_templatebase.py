@@ -5,9 +5,8 @@ Validates state extraction, YAML serialization, and deserialization of complex o
 """
 import pytest
 import yaml
-from pathlib import Path
 
-from mfwsi.design.template_base import TemplateBase
+from mfwsi.core.template_base import TemplateBase
 
 
 # =========================================================================

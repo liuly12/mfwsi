@@ -4,7 +4,7 @@ Module development template for generating dynamic modules.
 """
 from typing import List, Any, Callable, Dict
 import inspect
-from mfwsi.design.template_base import TemplateBase
+from mfwsi.core.template_base import TemplateBase
 
 
 class ModuleTemplate(TemplateBase):

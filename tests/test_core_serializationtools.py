@@ -4,7 +4,7 @@ Unit tests for mfwsi.utils.serialization_tools module.
 Validates recursive serialization and deserialization of complex Python objects.
 """
 import pytest
-from mfwsi.utils.serialization_tools import SerializationTools
+from mfwsi.core.serialization_tools import SerializationTools
 
 
 # =========================================================================
