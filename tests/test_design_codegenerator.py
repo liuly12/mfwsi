@@ -80,29 +80,35 @@ def test_generate_class_attrs_and_type_defaults():
 def test_generate_attributes_branches():
     """Test generating the three different types of attributes."""
     template = ModuleTemplate(class_name="MyTestModule")
-    
+
     # 1. Normal attribute
     template.add_attr("inflow", "inputs", 10.0)
-    
-    # 2. Fixed sub-module (Changed "states" to "state_vars")
+
+    # 2. Fixed sub-module
     template.add_attr("river", "state_vars", {"_class": "RiverModule", "init_config": {}})
-    
+
     # 3. Dynamic module family
     template.add_attr("soils", "state_vars", {"family": "SoilFamily", "default_items": ["a"]})
-    
+
     code = CodeGenerator.generate(template)
-    
-    # Assert normal attribute generation
+
+    # 1. Assert normal attribute generation
     assert "self.inflow = kwargs.get('inflow', 10.0)" in code
     assert "self._attr_types['inputs'].extend(['inflow'])" in code
+
+    # 2. Assert fixed sub-module generation with the new dynamic merging logic
+    assert "_sub_cfg_river = {'_class': 'RiverModule', 'init_config': {}}" in code
+    assert "_override_river = kwargs.get('river', {})" in code
+    assert "deep_merge_configs(" in code
+    assert "self._pending_module_configs['river'] = _sub_cfg_river" in code
+
+    # 3. Assert dynamic module family generation
+    assert "_dyn_cfg_soils = {'family': 'SoilFamily', 'default_items': ['a']}" in code
+    assert "_dyn_cfg_soils['items'] = kwargs.get('soils', [])" in code
+    assert "self._dynamic_configs['soils'] = _dyn_cfg_soils" in code
     
-    # Assert fixed sub-module generation
-    assert "self._pending_module_configs['river'] = {'_class': 'RiverModule', 'init_config': {}}" in code
-    assert "self._defined_modules['static'].append('river')" in code
-    
-    # Assert dynamic module generation
-    assert "self._dynamic_configs['soils'] = {'family': 'SoilFamily', 'default_items': ['a']}" in code
-    assert "setattr(self, 'soils', [])" in code
+    # 4. Assert attribute types are properly extended
+    assert "self._attr_types['state_vars'].extend(['river', 'soils'])" in code
 
 
 def test_generate_behaviours():

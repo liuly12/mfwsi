@@ -53,12 +53,21 @@ class ModuleBuilder:
 
     @classmethod
     def _load_class_from_file(cls, module_dir: Path, class_name: str) -> type:
-        """Use importlib to load the generated module.py from disk."""
+        """
+        Load the generated module class from disk using the centralized module_loader.
+        
+        This ensures that classes are loaded into the global cache, preventing 
+        the same file from being loaded twice and causing identity conflicts 
+        (e.g., failing `isinstance` checks).
+        """
+        from mfwsi.utils.module_loader import _load_classes_from_file
+
         file_path = module_dir / "module.py"
         
         if not file_path.exists():
             raise ImportError(f"Could not load module from {file_path}. File not found.")
             
+        # Clean up __pycache__ to ensure the newly generated code is loaded
         pycache_dir = module_dir / "__pycache__"
         if pycache_dir.exists():
             try:
@@ -66,22 +75,9 @@ class ModuleBuilder:
             except Exception:
                 pass
 
-        project_root = Path(__file__).resolve().parent.parent.parent.parent
-        src_path = project_root / "src"
-        
-        if str(src_path) not in sys.path:
-            sys.path.insert(0, str(src_path))
-        if str(project_root) not in sys.path:
-            sys.path.insert(0, str(project_root))
-
-        module_name = f"dynamic_module_{class_name.lower()}_{uuid.uuid4().hex[:8]}"
+        # Load classes via the centralized loader to utilize the cache
+        classes = _load_classes_from_file(file_path, force_reload=True)
+        if class_name not in classes:
+            raise ImportError(f"Class '{class_name}' not found in {file_path}")
             
-        spec = importlib.util.spec_from_file_location(module_name, file_path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"Could not load module from {file_path}")
-            
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[module_name] = module
-        spec.loader.exec_module(module)
-        
-        return getattr(module, class_name)
+        return classes[class_name]

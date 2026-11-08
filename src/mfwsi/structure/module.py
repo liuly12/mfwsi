@@ -4,7 +4,7 @@ Created on Sun Jan  4 10:02:52 2026
 
 @author: leyan
 """
-from typing import Dict, Tuple, List, Any, Union
+from typing import Dict, Tuple, List, Any, Optional
 from mfwsi.utils import dict_tools, deferred_expression
 from datetime import datetime, timedelta
 
@@ -149,50 +149,88 @@ class Module:
     # -------------------------------------------------------------------------
     # Internal Communication (Publish / Acquire)
     # -------------------------------------------------------------------------
-    def publish(self, key: Tuple[str, str], value: Any) -> None:
-        """
-        Publish an attribute value to the shared bulletin board.
-
-        Args:
-            key (Tuple[str, str]): A tuple containing (module_name, attribute_name).
-            value (Any): The value to be published.
-        """
-        if self._bulletinboard is None:
-            raise RuntimeError(
-                f"Module '{self._name}' has no bulletin board assigned. "
-                "Ensure it is part of a CompositeModule."
-            )
-        self._bulletinboard[key] = value
+    def publish(
+        self,
+        key: Tuple[str, str],
+        value: Any,
+        bulletinboard: Optional[Dict] = None,
+    ) -> None:
+        """Publish an attribute value to a bulletin board.
     
-    def acquire(self, key: Tuple[str, str], receive_attr: str) -> None:
-        """
-        Acquire information from the bulletin board and update a local input attribute.
-
+        The bulletin board is resolved as follows:
+    
+        - ``bulletinboard=None`` (default): write to ``self._bulletinboard``.
+          This is the *intra-composite* channel used by a module when it
+          communicates with sibling modules belonging to the same
+          ``CompositeModule``.
+        - ``bulletinboard=<dict>``: write to the given board. This is used by
+          a parent ``CompositeModule`` when it drives one of its sub-modules
+          (which may itself be a composite) and needs the output to land on
+          the *parent's* board.
+    
         Args:
-            key (Tuple[str, str]): A tuple containing (source_module_name, source_attribute_name).
-            receive_attr (str): The local attribute name to receive the value.
-
+            key: ``(module_name, attribute_name)`` tuple identifying the value.
+            value: The value to publish.
+            bulletinboard: Target board. Defaults to ``self._bulletinboard``.
+    
         Raises:
-            PermissionError: If the receiving attribute is not declared as an input.
-            KeyError: If the requested key is missing from the bulletin board.
+            RuntimeError: If neither an explicit board nor ``self._bulletinboard``
+                is available.
         """
-        if self._bulletinboard is None:
+        board = bulletinboard if bulletinboard is not None else self._bulletinboard
+        if board is None:
             raise RuntimeError(
                 f"Module '{self._name}' has no bulletin board assigned. "
                 "Ensure it is part of a CompositeModule."
             )
-            
-        # Security check: prevent setattr from polluting non-input attributes
+        board[key] = value
+    
+    
+    def acquire(
+        self,
+        key: Tuple[str, str],
+        receive_attr: str,
+        bulletinboard: Optional[Dict] = None,
+    ) -> None:
+        """Read a value from a bulletin board into a declared input attribute.
+    
+        The bulletin board is resolved as follows:
+    
+        - ``bulletinboard=None`` (default): read from ``self._bulletinboard``.
+          Used for intra-composite reads.
+        - ``bulletinboard=<dict>``: read from the given board. Used by a parent
+          ``CompositeModule`` that pushes an input into one of its sub-modules.
+    
+        Args:
+            key: ``(source_module_name, source_attribute_name)`` tuple.
+            receive_attr: Local attribute name to receive the value. Must be
+                declared as an input in ``self._attr_types['inputs']``.
+            bulletinboard: Source board. Defaults to ``self._bulletinboard``.
+    
+        Raises:
+            RuntimeError: If neither an explicit board nor ``self._bulletinboard``
+                is available.
+            PermissionError: If ``receive_attr`` is not declared as an input.
+            KeyError: If ``key`` has not been published on the target board.
+        """
+        board = bulletinboard if bulletinboard is not None else self._bulletinboard
+        if board is None:
+            raise RuntimeError(
+                f"Module '{self._name}' has no bulletin board assigned. "
+                "Ensure it is part of a CompositeModule."
+            )
+    
         if receive_attr not in self._attr_types['inputs']:
             raise PermissionError(
-                f"Module '{self._name}' rejected update: '{receive_attr}' is not declared as an input."
+                f"Module '{self._name}' rejected update: "
+                f"'{receive_attr}' is not declared as an input."
             )
-            
+    
         try:
-            value = self._bulletinboard[key]
-            setattr(self, receive_attr, value)
+            value = board[key]
         except KeyError:
             raise KeyError(
                 f"Module '{self._name}' failed to acquire {key} from the bulletin board. "
                 "The source may not have published this value yet."
             )
+        setattr(self, receive_attr, value)

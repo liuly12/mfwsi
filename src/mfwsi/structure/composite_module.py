@@ -234,18 +234,30 @@ class CompositeModule(Module):
         final_init['delta_t'] = self.delta_t
         
         instance = module_class(name=module_name, **final_init)
-        instance._bulletinboard = self._bulletinboard
-    
+
+        # --- Bulletin board wiring ---
+        # Leaf modules share the parent composite's board so that sibling modules
+        # within the same composite can exchange data through plain
+        # `self.publish(...)` / `self.acquire(...)` calls.
+        #
+        # Composite sub-modules retain their *own* board created in
+        # `CompositeModule.__init__`. When the parent drives them, it passes the
+        # parent board explicitly via `execute_acquire` / `execute_publish`. This
+        # keeps each composite layer isolated while still allowing cross-level
+        # communication.
+        if not isinstance(instance, CompositeModule):
+            instance._bulletinboard = self._bulletinboard
+        
         if not skip_attr_registration:
             setattr(self, module_name, instance)
             self._defined_modules[module_category].append(module_name)
-    
+        
         self._module_index[module_name] = instance
-    
+        
         acquire_keys = module_config.get('acquire_keys')
         if acquire_keys:
             self._comm_registry.register_acquire(module_name, acquire_keys)
-    
+        
         return instance
 
     # =========================================================================

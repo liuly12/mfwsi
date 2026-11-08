@@ -1,90 +1,101 @@
 # -*- coding: utf-8 -*-
 """
 Unit tests for mfwsi.utils.module_loader module.
-Validates dynamic module family scanning and class path resolution.
+Validates dynamic module family scanning, strict path control, and class path resolution.
 """
 import pytest
-import sys
-import types
-from unittest.mock import patch
+from pathlib import Path
 from mfwsi.utils import module_loader
 from mfwsi.utils.module_loader import scan_module_family, load_class_from_path
 from mfwsi.structure.module import Module
 
 
 # =========================================================================
-# Mock Classes
+# Fixture for creating a fake modulelib environment
 # =========================================================================
 
-class DummyComponent(Module):
-    """A dummy class simulating a subclass of Module."""
-    pass
+@pytest.fixture
+def fake_modulelib(tmp_path, monkeypatch):
+    """Creates a fake modulelib structure in a temporary dir and patches the root."""
+    fake_root = tmp_path / "modulelib"
+    fake_root.mkdir()
+    
+    # Patch the root so module_loader treats tmp_path as the actual modulelib
+    monkeypatch.setattr(module_loader, "_get_modulelib_root", lambda: fake_root.resolve())
+    return fake_root
 
 
 # =========================================================================
 # Tests for scan_module_family
 # =========================================================================
 
-def test_scan_module_family_success(monkeypatch):
-    """Test successfully scanning and finding classes in a module family."""
-    family_name = "test_family"
-    fake_module_name = f"lib.modules.{family_name}.dummy"
+def test_scan_module_family_success(fake_modulelib):
+    """Test successfully scanning a family directory containing a valid Module class."""
+    family = "test_family"
+    family_dir = fake_modulelib / "test_family" / "subdir"
+    family_dir.mkdir(parents=True)
     
-    # 1. Create a fake module and inject the DummyComponent
-    fake_module = types.ModuleType(fake_module_name)
-    DummyComponent.__module__ = fake_module_name
-    fake_module.DummyComponent = DummyComponent
+    # Create a valid module file
+    module_file = family_dir / "dummy.py"
+    module_file.write_text(
+        "from mfwsi.structure.module import Module\n"
+        "class DummyComponent(Module):\n"
+        "    pass\n",
+        encoding="utf-8"
+    )
     
-    # 2. Inject the fake module into sys.modules
-    monkeypatch.setitem(sys.modules, fake_module_name, fake_module)
+    result = scan_module_family(family)
     
-    # 3. Mock the Path object to prevent actual file system I/O
-    with patch("mfwsi.utils.module_loader.Path") as MockPath:
-        mock_path = MockPath.return_value
-        mock_path.is_dir.return_value = True
-        mock_path.glob.return_value = []  # No actual .py files to import
-        
-        # 4. Execute the function
-        result = scan_module_family(family_name)
-        
-        # 5. Assertions
-        assert "DummyComponent" in result
-        assert result["DummyComponent"] is DummyComponent
+    assert "DummyComponent" in result
+    assert issubclass(result["DummyComponent"], Module)
+    assert result["DummyComponent"].__name__ == "DummyComponent"
 
 
-def test_scan_module_family_not_found(monkeypatch):
-    """Test that a RuntimeError is raised if no classes are found."""
-    monkeypatch.setattr(sys, "modules", {})
-    
-    with patch.object(module_loader, "Path") as MockPath:
-        mock_path = MockPath.return_value
-        mock_path.is_dir.return_value = False
-        mock_path.exists.return_value = False
+def test_scan_module_family_not_found(fake_modulelib):
+    """Test that a RuntimeError is raised if the directory or classes don't exist."""
+    with pytest.raises(RuntimeError, match="does not exist"):
+        scan_module_family("non_existent_family")
         
-        with pytest.raises(RuntimeError, match="Failed to resolve module family"):
-            scan_module_family("non_existent_family")
+    # Create empty dir
+    (fake_modulelib / "empty_family").mkdir()
+    with pytest.raises(RuntimeError, match="No Module classes found"):
+        scan_module_family("empty_family")
+
+
+def test_scan_module_family_security_intercept(fake_modulelib, tmp_path):
+    """Test that scan_module_family refuses to scan outside the modulelib root."""
+    outside_dir = tmp_path / "outside"
+    outside_dir.mkdir()
+    
+    # Attempting to traverse outside the fake modulelib root using ../
+    with pytest.raises(ValueError, match="Security Error"):
+        scan_module_family("../outside")
+
 
 # =========================================================================
 # Tests for load_class_from_path
 # =========================================================================
 
 def test_load_class_from_path_success():
-    """
-    Test resolving a class from a path string relative to module_loader's namespace.
-    Since 'Module' is imported at the top of module_loader.py, it exists in its globals.
-    """
-    cls = load_class_from_path("Module")
+    """Test resolving a standard fully-qualified class path string."""
+    # Resolving a built-in library class
+    cls = load_class_from_path("mfwsi.structure.module.Module")
     assert cls is Module
 
 
-def test_load_class_from_path_failure():
-    """Test that an ImportError is raised if the class path is invalid."""
-    with pytest.raises(ImportError, match="Attribute 'MissingClass' not found"):
-        load_class_from_path("MissingClass")
+def test_load_class_from_path_failure_invalid_format():
+    """Test that a ValueError is raised if the path lacks a dot."""
+    with pytest.raises(ValueError, match="must be a dotted string"):
+        load_class_from_path("Module")
 
 
-def test_load_class_from_path_nested_failure():
-    """Test that an ImportError is raised if trying to resolve an unimported nested module."""
-    # module_loader does not import the entire 'mfwsi' module, only specific classes
-    with pytest.raises(ImportError, match="Attribute 'mfwsi' not found"):
-        load_class_from_path("mfwsi.structure.module.Module")
+def test_load_class_from_path_failure_missing_module():
+    """Test that an ImportError is raised if the module path is invalid."""
+    with pytest.raises(ImportError, match="Could not import module"):
+        load_class_from_path("non.existent.module.MyClass")
+
+
+def test_load_class_from_path_failure_missing_class():
+    """Test that an ImportError is raised if the class is missing in a valid module."""
+    with pytest.raises(ImportError, match="has no attribute 'MissingClass'"):
+        load_class_from_path("mfwsi.structure.module.MissingClass")

@@ -120,44 +120,39 @@ def test_resolve_module_not_found(registry):
 # =========================================================================
 
 def test_validate_and_populate(registry):
-    """Test pre-populating the bulletin board with initial module values."""
     registry.publish_requests = {"SubModule": ["test_attr", "missing_attr"]}
-    
-    # SubModule has 'test_attr' (value 100.0) but lacks 'missing_attr'
+
     registry.validate_and_populate()
-    
-    # Use assert_any_call because publish is called twice (once for test_attr, once for missing_attr)
+
+    bb = registry._bulletinboard
     registry._composite_module.sub_mod.publish.assert_any_call(
-        ("SubModule", "test_attr"), 100.0
+        ("SubModule", "test_attr"), 100.0, bulletinboard=bb
     )
-    
-    # Verify publish was called for the missing attribute with None
     registry._composite_module.sub_mod.publish.assert_any_call(
-        ("SubModule", "missing_attr"), None
+        ("SubModule", "missing_attr"), None, bulletinboard=bb
     )
 
 
 def test_execute_acquire(registry):
-    """Test triggering data acquisition for a module."""
     registry.acquire_requests = {
         "SubModule": {("SourceMod", "outflow"): "inflow"}
     }
-    
+
     registry.execute_acquire("SubModule")
-    
-    # Verify the sub-module's acquire method was called
+
     registry._composite_module.sub_mod.acquire.assert_called_once_with(
-        ("SourceMod", "outflow"), receive_attr="inflow"
+        ("SourceMod", "outflow"),
+        receive_attr="inflow",
+        bulletinboard=registry._bulletinboard,
     )
 
 
 def test_execute_publish(registry):
-    """Test triggering data publication for a module."""
     registry.publish_requests = {"SubModule": ["test_attr"]}
-    
+
     registry.execute_publish("SubModule")
-    
-    # Verify the sub-module's publish method was called with the correct value
+
     registry._composite_module.sub_mod.publish.assert_called_once_with(
-        ("SubModule", "test_attr"), 100.0
+        ("SubModule", "test_attr"), 100.0,
+        bulletinboard=registry._bulletinboard,
     )

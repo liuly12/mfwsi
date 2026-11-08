@@ -65,20 +65,33 @@ class CodeGenerator:
         
         lines.append("")
         for attr_type, attributes in template.attrs.items():
-            if not attributes: continue
+            if not attributes: 
+                continue
             lines.append(f"        # --- {attr_type.upper()} ---")
             for attr_name, attr_info in attributes.items():
                 val = attr_info.get('value')
                 
                 if isinstance(val, dict) and 'family' in val:
                     # Dynamic module family
-                    lines.append(f"        self._dynamic_configs['{attr_name}'] = {repr(val)}")
+                    lines.append(f"        _dyn_cfg_{attr_name} = {repr(val)}")
+                    # Core Fix 1: Retrieve user-provided dynamic component configs from kwargs
+                    lines.append(f"        _dyn_cfg_{attr_name}['items'] = kwargs.get('{attr_name}', [])")
+                    lines.append(f"        self._dynamic_configs['{attr_name}'] = _dyn_cfg_{attr_name}")
                     lines.append(f"        setattr(self, '{attr_name}', [])")
+                    
                 elif isinstance(val, dict) and '_class' in val:
                     # Fixed sub-module
-                    lines.append(f"        self._pending_module_configs['{attr_name}'] = {repr(val)}")
+                    lines.append(f"        _sub_cfg_{attr_name} = {repr(val)}")
+                    # Core Fix 2: Retrieve user-provided fixed sub-component overrides from kwargs
+                    lines.append(f"        _override_{attr_name} = kwargs.get('{attr_name}', {{}})")
+                    lines.append(f"        if isinstance(_override_{attr_name}, dict):")
+                    lines.append(f"            _sub_cfg_{attr_name}['init_config'] = deep_merge_configs(")
+                    lines.append(f"                _sub_cfg_{attr_name}.get('init_config', {{}}), _override_{attr_name}")
+                    lines.append(f"            )")
+                    lines.append(f"        self._pending_module_configs['{attr_name}'] = _sub_cfg_{attr_name}")
                     lines.append(f"        self._defined_modules['static'].append('{attr_name}')")
                     lines.append(f"        setattr(self, '{attr_name}', None)")
+                    
                 else:
                     # Normal attributes
                     lines.append(f"        self.{attr_name} = kwargs.get('{attr_name}', {repr(val)})")

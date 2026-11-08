@@ -167,11 +167,16 @@ if __name__ == "__main__":
         irrigation=0.0,
         vegetation={
             'rooting_depth': 1.0,
-            'crop_stage_days': {'initial': (1, 365), 'development': (366, 366), 'mature': (0, 0), 'harvest': (0, 0)},
+            'crop_stage_days': {
+                'initial':      (274, 303),
+                'development':  (304, 66),
+                'mature':       (67, 119),
+                'harvest':      (120, 147),
+            },
             'max_crop_factors_per_stage': {'initial': 1.0, 'development': 1.0, 'mature': 1.0},
             'max_crop_cover_per_stage': {'initial': 1.0, 'development': 1.0, 'mature': 1.0},
             'max_ground_cover_per_stage': {'initial': 1.0, 'development': 1.0, 'mature': 1.0},
-            'crop_factor_bare_soil': 0.15,
+            'crop_factor_bare_soil': 1.0,
             'et_depletion_factor': 1.0
         },
         soil={
