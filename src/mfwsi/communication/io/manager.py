@@ -43,21 +43,28 @@ class IOManager:
             self.outputs[attr] = deep_copy(getattr(self.module, attr))
 
     def register_arcs(self):
-        """Bind arcs to request/handler templates."""
-        # 1. Register Requests
+        """Bind arcs to request/handler templates. No auto-decisions."""
         for req_type, attr_templates in self._request_lib.items():
             for self_attr, key_templates in attr_templates.items():
                 for req_key, req_tmpl in key_templates.items():
                     tmpl = copy.deepcopy(req_tmpl)
                     tmpl.arcs = []
                     tmpl.arc_ratios = {}
-                    
+    
                     for arc_name, arc in self.connected_arcs['sending'].items():
                         if arc.to_node._type == tmpl.to_module_type:
                             tmpl.arcs.append(arc_name)
-                            tmpl.arc_ratios[arc_name] = arc.ratios.get(self_attr, 1.0)
-                            
+                            tmpl.arc_ratios[arc_name] = arc.ratios.get(self_attr)
+    
                     if tmpl.arcs:
+                        if (tmpl.distribute_mode == 'parallel' 
+                            and all(v is None for v in tmpl.arc_ratios.values())):
+                            logger.info(
+                                f"[{self.module._name}.{tmpl.request_name}] parallel mode "
+                                f"with {len(tmpl.arcs)} arcs but no 'ratios' specified. "
+                                f"Each arc will receive the FULL payload (100%). "
+                                f"To distribute, specify 'ratios' on each Arc."
+                            )
                         self.request_templates[req_type].setdefault(self_attr, {})[req_key] = tmpl
 
         # 2. Register Handlers (Inputs only)
@@ -83,45 +90,78 @@ class IOManager:
 
     def _dispatch_requests(self, req_type: str):
         bc_attr_type = req_type.split('_')[0] + 's'
-        
+    
         for self_attr, templates in self.request_templates[req_type].items():
             for req_key, tmpl in templates.items():
                 attr_records = getattr(self.records, f"{bc_attr_type.rstrip('s')}_records")[self_attr]
-                
-                for arc_name in tmpl.arcs:
-                    arc = self.connected_arcs['sending'][arc_name]
-                    arc_ratio = tmpl.arc_ratios[arc_name]
-                    aux_vals = {k: getattr(self.module, k) for k in tmpl.auxiliary_attrs}
-                    
-                    # Polymorphic dispatch
-                    if isinstance(tmpl, InputEnquireTemplate):
-                        info = tmpl.enquire_attrs
-                        target_handler = (info, '_general_enquire')
-                        info = tmpl.preprocessor(info, aux_vals, arc_ratio)
-                        
-                    elif isinstance(tmpl, OutputNotifyTemplate):
-                        target_val = getattr(self, bc_attr_type)[self_attr]
-                        info = tmpl.preprocessor(deep_copy(target_val), aux_vals, arc_ratio)
-                        target_handler = (tmpl.target_attr, tmpl.target_handler)
-                    
-                    request = Request(
-                        _type=req_type, self_attr=self_attr,
-                        target_attr_handler=target_handler,
-                        valid_until=self.module.t + timedelta(seconds=self.module.delta_t),
-                        info=info
-                    )
-                    arc.deliver_request(request)
-                    
-                    if tmpl.distribute_mode == 'sequential':
-                        collector_vals = tmpl.postprocessor(attr_records, aux_vals)
-                        if collector_vals is not None:
-                            getattr(self, bc_attr_type)[self_attr] = collector_vals
-                            
-                if tmpl.distribute_mode == 'parallel':
-                    aux_vals = {k: getattr(self.module, k) for k in tmpl.auxiliary_attrs}
-                    collector_vals = tmpl.postprocessor(attr_records, aux_vals)
-                    if collector_vals is not None:
-                        getattr(self, bc_attr_type)[self_attr] = collector_vals
+                aux_base = {k: getattr(self.module, k) for k in tmpl.auxiliary_attrs}
+                aux_base.setdefault('_name', self.module._name)
+    
+                if tmpl.distribute_mode == 'sequential':
+                    self._dispatch_sequential(tmpl, req_type, self_attr, aux_base, attr_records, bc_attr_type)
+                else:  # parallel
+                    self._dispatch_parallel(tmpl, req_type, self_attr, aux_base, attr_records, bc_attr_type)
+    
+    
+    def _dispatch_sequential(self, tmpl, req_type, self_attr, aux_base, attr_records, bc_attr_type):
+        """Sequential: send one → collect one → update → send next. Each arc uses the latest value."""
+        for arc_name in tmpl.arcs:
+            current_value = getattr(self, bc_attr_type)[self_attr]  # ← latest value, updated by prior collector
+            arc_ratio = tmpl.arc_ratios[arc_name]
+    
+            aux_vals = {**aux_base, '_arc_ratio': arc_ratio}
+            request = self._build_and_preprocess(tmpl, req_type, self_attr, current_value, aux_vals)
+    
+            self.connected_arcs['sending'][arc_name].deliver_request(request)
+    
+            collector_vals, _ = tmpl.postprocessor(None, None, aux_vals, attr_records)
+            if collector_vals is not None:
+                getattr(self, bc_attr_type)[self_attr] = collector_vals
+    
+    
+    def _dispatch_parallel(self, tmpl, req_type, self_attr, aux_base, attr_records, bc_attr_type):
+        """Parallel: send all arcs with a single snapshot value, then collect once."""
+        snapshot_value = getattr(self, bc_attr_type)[self_attr]  # ← snapshot before any dispatch
+    
+        for arc_name in tmpl.arcs:
+            arc_ratio = tmpl.arc_ratios[arc_name]
+            aux_vals = {**aux_base, '_arc_ratio': arc_ratio}
+            request = self._build_and_preprocess(tmpl, req_type, self_attr, snapshot_value, aux_vals)
+            self.connected_arcs['sending'][arc_name].deliver_request(request)
+    
+        # Collect once after all arcs are sent
+        collector_vals, _ = tmpl.postprocessor(None, None, aux_base, attr_records)
+        if collector_vals is not None:
+            getattr(self, bc_attr_type)[self_attr] = collector_vals
+    
+    
+    def _build_and_preprocess(self, tmpl, req_type, self_attr, bound_attr_value, aux_vals):
+        """Build the Request skeleton and run the preprocessor."""
+        if isinstance(tmpl, InputEnquireTemplate):
+            target_handler = (tmpl.enquire_attrs, '_general_enquire')
+            bound_attr = tmpl.enquire_attrs
+        elif isinstance(tmpl, OutputNotifyTemplate):
+            target_handler = (tmpl.target_attr, tmpl.target_handler)
+            bound_attr = deep_copy(bound_attr_value)
+        else:
+            raise TypeError(f"Unknown template type: {type(tmpl).__name__}")
+    
+        request = Request(
+            _type=req_type,
+            self_attr=self_attr,
+            target_attr_handler=target_handler,
+            valid_until=self.module.t + timedelta(seconds=self.module.delta_t),
+            info=None,
+        )
+        _, request = tmpl.preprocessor(bound_attr, request, aux_vals, None)
+    
+        if request.info is None:
+            raise ValueError(
+                f"Preprocessor for '{tmpl.request_name}' did not populate 'request.info'. "
+                f"The new API requires preprocessors to assign directly to 'request.info' "
+                f"(e.g., `request.info = ...`), not to return a value via `result`."
+            )
+        return request
 
     def handle_request(self, arc_name: str, from_module_type: str, request: Request) -> Request:
         if request._type == 'input_enquire':
@@ -146,11 +186,15 @@ class IOManager:
                 )
                 
             aux_vals = {k: getattr(self.module, k) for k in tmpl.auxiliary_attrs}
+            aux_vals.setdefault('_name', self.module._name)
             tmpl.check_type(request.info)
             
-            new_val, request = tmpl.handler(self.inputs[target_attr], request, aux_vals)
+            # 3. Execute handler
+            new_val, updated_request = tmpl.handler(self.inputs[target_attr], request, aux_vals, None)
+            
             self.inputs[target_attr] = new_val
-            self.records.add_input_record(target_attr, arc_name, request.valid_until, new_val)
+            self.records.add_input_record(target_attr, arc_name, updated_request.valid_until, new_val)
+            return updated_request
             
         return request
 

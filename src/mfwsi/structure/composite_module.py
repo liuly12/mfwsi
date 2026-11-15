@@ -91,6 +91,8 @@ class CompositeModule(Module):
             config_with_resolved = {**config, 'init_config': resolved_init}
             self._create_module_instance(module_name, config_with_resolved)
             
+            del self._pending_module_configs[module_name]
+            
         for module_name in order:
             child = self._module_index.get(module_name)
             if isinstance(child, CompositeModule):
@@ -100,6 +102,7 @@ class CompositeModule(Module):
         # Register outputs for all instantiated sub-modules
         for module_name, module in self._module_index.items():
             self._comm_registry.register_publish(module_name, module._attr_types['outputs'])
+
 
     def _try_resolve_expr(self, expr: 'DeferredExpr') -> Any:
         """Resolves a single expression using current context of instantiated modules."""
@@ -208,6 +211,10 @@ class CompositeModule(Module):
         module_category='static'
     ) -> 'Module':
         """Instantiates a sub-module, merges type defaults, and injects the bulletin board."""
+        # ★ 在这里加！检查是否已经被创建过了
+        if module_name in self._module_index:
+            print(f"[DEBUG WARNING] Module '{module_name}' is being re-created! Overwriting previous instance.")
+        
         if module_class is None:
             module_class = module_config.get('_class')
             if isinstance(module_class, str):
@@ -250,7 +257,8 @@ class CompositeModule(Module):
         
         if not skip_attr_registration:
             setattr(self, module_name, instance)
-            self._defined_modules[module_category].append(module_name)
+            if module_name not in self._defined_modules[module_category]:
+                self._defined_modules[module_category].append(module_name)
         
         self._module_index[module_name] = instance
         

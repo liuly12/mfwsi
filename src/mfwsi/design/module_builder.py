@@ -29,7 +29,7 @@ class ModuleBuilder:
         else:
             # Default to project_root/modulelib/<category>
             project_root = Path(__file__).resolve().parent.parent.parent.parent
-            base_dir = project_root / "modulelib" / template.category
+            base_dir = project_root / "src" / "modulelib" / template.category
             
         module_dir = base_dir / class_name.lower()
         module_dir.mkdir(parents=True, exist_ok=True)

@@ -23,7 +23,7 @@ def test_assembler_create_node(tmp_path):
         }
     }
     
-    node = Assembler.create_node(module, io_template_path=io_yaml, init_config=init_config)
+    node = Assembler.create_node(module, io_template=io_yaml, init_config=init_config)
     
     assert node.name == "MockMod"
     assert node.x == 10.0

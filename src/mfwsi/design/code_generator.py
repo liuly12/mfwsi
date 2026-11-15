@@ -88,7 +88,6 @@ class CodeGenerator:
                     lines.append(f"                _sub_cfg_{attr_name}.get('init_config', {{}}), _override_{attr_name}")
                     lines.append(f"            )")
                     lines.append(f"        self._pending_module_configs['{attr_name}'] = _sub_cfg_{attr_name}")
-                    lines.append(f"        self._defined_modules['static'].append('{attr_name}')")
                     lines.append(f"        setattr(self, '{attr_name}', None)")
                     
                 else:

@@ -21,7 +21,7 @@ dependencies = [
 # 关键修改：去 src 目录下寻找 mfwsi 包
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mfwsi*"]
+include = ["mfwsi*", "modulelib*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

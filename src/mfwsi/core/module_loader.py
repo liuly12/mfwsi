@@ -26,8 +26,8 @@ _MODULE_CACHE: Dict[Path, Dict[str, Type]] = {}
 
 def _get_modulelib_root() -> Path:
     """Return the absolute path to the `modulelib` directory."""
-    project_root = Path(__file__).resolve().parent.parent.parent.parent
-    return (project_root / "modulelib").resolve()
+    src_root = Path(__file__).resolve().parent.parent.parent
+    return (src_root / "modulelib").resolve()
 
 
 def _load_classes_from_file(file_path: Path, force_reload: bool = False) -> Dict[str, Type]:

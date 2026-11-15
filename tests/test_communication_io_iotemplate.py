@@ -2,8 +2,9 @@
 from mfwsi.communication.io.io_template import IOTemplate
 from mfwsi.communication.io.request import InputEnquireTemplate, OutputNotifyTemplate
 from mfwsi.communication.io.handler import HandlerTemplate
+from mfwsi.communication.io.dynamic_function import DynamicFunction
 
-def dummy_handler(val, req, aux): return val, req
+dummy_handler = DynamicFunction("result = bound_attr")
 
 def test_add_request_templates():
     io_tmpl = IOTemplate()

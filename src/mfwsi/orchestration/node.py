@@ -12,6 +12,7 @@ class Node:
         self.module = module
         self.io_manager = io_manager
         self.name = module._name
+        self._type = module.__class__.__name__
         
         # Topological metadata
         self.x = x
@@ -23,6 +24,9 @@ class Node:
 
     def __getattr__(self, item):
         """Delegate physical attribute access (t, delta_t, etc.) to the module."""
+        # avoid private attr to be unlimited requested
+        if item.startswith('__') or item in ('module', '_type', '_save_config', '_results'):
+            raise AttributeError(f"'{type(self).__name__}' object has no attribute '{item}'")
         return getattr(self.module, item)
 
     def run_one_timestep(self):
