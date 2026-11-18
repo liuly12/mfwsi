@@ -26,6 +26,8 @@ class Request:
 class BaseRequestTemplate(TemplateBase):
     """Base class for all request templates."""
     
+    _rebindable_attrs = ('preprocessor', 'postprocessor')
+    
     def __init__(self, request_name: str, self_attr: str, to_module_type: str,
                  distribute_mode: str = 'sequential',
                  preprocessor: Optional[DynamicFunction] = None, 

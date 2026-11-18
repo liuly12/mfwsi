@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Assembler: Binds computational modules with communication interfaces."""
+import inspect
 import logging
 from pathlib import Path
 from typing import Optional, Union
@@ -29,13 +30,14 @@ class Assembler:
             io_template: The source of the IO configuration. Can be:
                 - An ``IOTemplate`` instance (used directly).
                 - A ``str`` or ``Path`` pointing to a YAML file (loaded).
-                - ``None`` (uses an empty IOTemplate).
+                - ``None`` (tries to load 'io_lib.yaml' from module's directory;
+                  falls back to an empty IOTemplate if not found).
             init_config: Configuration dictionary for x, y, and save_config.
         """
         init_config = init_config or {}
 
         # 1. Resolve the io_template into an IOTemplate
-        io_template = Assembler._resolve_io_template(io_template)
+        io_template = Assembler._resolve_io_template(io_template, module)
 
         # 2. Build IOManager
         io_manager = IOManager(module, io_template)
@@ -56,23 +58,39 @@ class Assembler:
         return node
 
     @staticmethod
-    def _resolve_io_template(io_template: Union[IOTemplate, str, Path, None]) -> IOTemplate:
-        """Internal helper to normalize the IO source into an IOTemplate instance."""
-        if io_template is None:
-            return IOTemplate()
+    def _resolve_io_template(io_template, module):
+        """Normalize the IO source into an IOTemplate.
 
+        - IOTemplate instance: used directly.
+        - str / Path: loaded from the YAML file.
+        - None: auto-search ``io_lib.yaml`` next to the module's ``module.py``;
+                falls back to an empty IOTemplate if not found.
+        """
         if isinstance(io_template, IOTemplate):
             return io_template
 
         if isinstance(io_template, (str, Path)):
             path = Path(io_template)
             if not path.exists():
-                raise FileNotFoundError(f"IO template file not found: {path}")
-            io_template = IOTemplate()
-            io_template.load_from_yaml(path)
-            return io_template
+                raise FileNotFoundError(f"IO lib file not found: {path}")
+            tmpl = IOTemplate()
+            tmpl.load_from_yaml(str(path))
+            return tmpl
+
+        if io_template is None:
+            try:
+                module_file = inspect.getfile(module.__class__)
+                candidate = Path(module_file).parent / "io_lib.yaml"
+                if candidate.exists():
+                    tmpl = IOTemplate()
+                    tmpl.load_from_yaml(str(candidate))
+                    logger.info(f"Auto-loaded IO lib from: {candidate}")
+                    return tmpl
+            except (TypeError, OSError):
+                pass
+            return IOTemplate()
 
         raise TypeError(
-            f"io_template must be an IOTemplate instance, a str/Path to a YAML file, "
-            f"or None. Got {type(io_template).__name__} instead."
+            f"io_template must be an IOTemplate, str, Path, or None. "
+            f"Got {type(io_template).__name__}."
         )

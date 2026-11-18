@@ -153,6 +153,7 @@ class IOManager:
             valid_until=self.module.t + timedelta(seconds=self.module.delta_t),
             info=None,
         )
+
         _, request = tmpl.preprocessor(bound_attr, request, aux_vals, None)
     
         if request.info is None:
@@ -219,3 +220,11 @@ class IOManager:
         for attr in self.inputs:
             self.inputs[attr] = self.records.get_latest_input(attr, self.inputs_default[attr])
         self.outputs = deep_copy(self.outputs_default)
+    
+    def save_lib_to_yaml(self, path: str) -> None:
+        """Save the class-level IO declarations (not instance bindings)."""
+        tmpl = IOTemplate()
+        tmpl.request_templates = copy.deepcopy(self._request_lib)
+        tmpl.handler_templates = copy.deepcopy(self._handler_lib)
+        tmpl.save_to_yaml(path)
+        logger.info(f"Saved IO declarations to {path}")

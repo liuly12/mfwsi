@@ -168,3 +168,91 @@ def load_class_from_path(class_path: str) -> Type:
         raise ImportError(f"Module '{module_path}' has no attribute '{class_name}'")
         
     return getattr(module, class_name)
+
+
+# =========================================================================
+# Class-name lookup across all of modulelib
+# =========================================================================
+
+# Global cache: {lowercase_class_name: class_object}
+_CLASS_NAME_CACHE: Dict[str, Type] = {}
+_NAME_CACHE_BUILT = False
+
+
+def _build_class_name_cache() -> None:
+    """Scan every ``module.py`` under ``modulelib`` and index classes by lowercase name.
+
+    Runs at most once per process. Subsequent calls are no-ops unless
+    :func:`clear_class_cache` was called.
+    """
+    global _NAME_CACHE_BUILT
+    if _NAME_CACHE_BUILT:
+        return
+
+    modulelib_root = _get_modulelib_root()
+    if not modulelib_root.exists():
+        raise RuntimeError(f"modulelib directory not found: {modulelib_root}")
+
+    for py_file in modulelib_root.rglob("module.py"):
+        if "__pycache__" in py_file.parts:
+            continue
+        try:
+            classes = _load_classes_from_file(py_file)
+        except Exception as e:
+            logger.warning(f"Skip {py_file}: {e}")
+            continue
+
+        for class_name, cls in classes.items():
+            key = class_name.lower()
+            if key not in _CLASS_NAME_CACHE:
+                _CLASS_NAME_CACHE[key] = cls
+            elif _CLASS_NAME_CACHE[key] is not cls:
+                logger.warning(
+                    f"Duplicate class name '{class_name}': "
+                    f"{_CLASS_NAME_CACHE[key].__module__} vs {cls.__module__}. "
+                    f"Keeping the first one."
+                )
+
+    _NAME_CACHE_BUILT = True
+
+
+def find_class_in_modulelib(class_name: str) -> Type:
+    """Look up a Module subclass by its (case-insensitive) class name.
+
+    Scans every ``module.py`` under ``modulelib`` on first call, then caches
+    the result. Use :func:`clear_class_cache` after regenerating modules on
+    disk to force a rescan.
+
+    Args:
+        class_name: e.g. ``'UrbanHydro'``, ``'urbanhydro'``, or ``'URBANHYDRO'``.
+
+    Returns:
+        The resolved class object.
+
+    Raises:
+        KeyError: If no class with that name exists under ``modulelib``.
+    """
+    _build_class_name_cache()
+
+    key = class_name.lower()
+    if key not in _CLASS_NAME_CACHE:
+        available = sorted(_CLASS_NAME_CACHE.keys())
+        preview = available[:20]
+        suffix = "..." if len(available) > 20 else ""
+        raise KeyError(
+            f"Class '{class_name}' not found in modulelib. "
+            f"Available ({len(available)}): {preview}{suffix}"
+        )
+    return _CLASS_NAME_CACHE[key]
+
+
+def clear_class_cache() -> None:
+    """Invalidate both the class-name cache and the file-level module cache.
+
+    Call this after regenerating modules on disk (e.g. after running a
+    ``design_xxx.py`` script) to force a full rescan on next lookup.
+    """
+    global _NAME_CACHE_BUILT
+    _CLASS_NAME_CACHE.clear()
+    _MODULE_CACHE.clear()
+    _NAME_CACHE_BUILT = False

@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 
 class HandlerTemplate(TemplateBase):
     """Template for handling incoming requests (Handler)."""
+    
+    _rebindable_attrs = ('handler',)
 
     def __init__(self, handler_name: str, self_attr: str, handler: DynamicFunction,
                  from_module_type: str = None, accepted_info_type: Union[str, type] = None,
