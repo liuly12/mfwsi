@@ -1,12 +1,14 @@
+
+
 \# MFWSI — Multi-Fidelity Water System Integration
 
 
 
-\[!\[Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
+!\[Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
-\[!\[License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+!\[License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-\[!\[Status](https://img.shields.io/badge/status-alpha-orange)]()
+!\[Status](https://img.shields.io/badge/status-alpha-orange)
 
 
 
@@ -14,19 +16,15 @@
 
 It lets you couple heterogeneous hydrological / hydraulic / hydrogeological models
 
-— from a 3-line linear reservoir to a full MODFLOW 6 simulation — behind a single,
+across water systems behind a single, declarative orchestration layer, and swap one for another
 
-declarative orchestration layer, and swap one for another \*\*without touching the
-
-coupling skeleton\*\*.
+\*\*without touching the coupling skeleton\*\*.
 
 
 
-If you have ever tried to bolt a lumped catchment model to a finite-difference
+If you have ever tried to bolt a lumped catchment model to a finite-difference groundwater
 
-groundwater solver and to a SWMM storm sewer, you know the pain. MFWSI exists to
-
-make that pain go away.
+solver and to a SWMM storm sewer, you know the pain. MFWSI exists to facilitate this process.
 
 
 
@@ -42,17 +40,25 @@ Most integrated water models are either:
 
 
 
-\- \*\*Monolithic\*\* — one big script that hard-codes the coupling, so replacing one
+\- \*\*Monolithic\*\* — one big script that hard-codes the coupling, so replacing one compartment
 
-&#x20; compartment means rewriting the whole pipeline; or
+&#x20; means rewriting the whole pipeline; or
 
-\- \*\*Ad-hoc\*\* — a graveyard of `pd.read\_csv` + `np.interp` + unit-conversion bugs
+\- \*\*Ad-hoc\*\* — a graveyard of `pd.read\_csv` + `np.interp` + unit-conversion bugs stitched
 
-&#x20; stitched together with hope.
+&#x20; together with hope.
 
 
 
-MFWSI is a middle ground:
+MFWSI is derived based on the Water System Integration Modelling Framework (WSIMOD). WSIMOD
+
+can couple catchment-scale modules with middle-fidelity mass balance features. It is then
+
+expanded with the following features to make the model coupling adapt to multi-fidelity, which
+
+is of great need in integrated water management to balance both the needs for system-level
+
+interactions and subsystem details for subsystem stakeholders.
 
 
 
@@ -60,17 +66,13 @@ MFWSI is a middle ground:
 
 |---|---|
 
-| \*\*Type-driven coupling\*\* | Arcs bind by module \*type\*, not by hard-coded references. Swap `RoutingTank` → `GW\_MF6` in `config.yaml`; the rest is untouched. |
+| \*\*Generic module template\*\* | Separate computation from communication so that switching one module won't impact the rest. |
 
-| \*\*Declarative YAML orchestration\*\* | A whole catchment is a `config.yaml` (nodes + arcs + running order). Programmatic API stays for dynamic cases. |
+| \*\*Message-passing interfaces\*\* | Tailored for internal and external communications. |
 
 | \*\*Multi-timestep by design\*\* | Every node has its own `delta\_t`; the scheduler derives the global hybrid step. Nested sub-step solvers (SWMM, MODFLOW 6) plug in natively. |
 
-| \*\*Auto-bound IO contracts\*\* | Each module ships an `io\_lib.yaml`. Arcs bind requests ↔ handlers automatically; extend-lib covers case-specific I/O. |
-
-| \*\*Hot-swappable dependencies\*\* | `DynamicFunction` + `DependencyManager` let you redefine behaviour from strings, with a per-function dependency registry. |
-
-| \*\*Serialisable by construction\*\* | Templates, modules, and IO libraries round-trip through YAML without losing bound methods, tuples, or nested objects. |
+| \*\*Fidelity switching workflow\*\* | Swap a compartment's model at runtime without editing the coupling skeleton. |
 
 
 
@@ -82,9 +84,9 @@ MFWSI is a middle ground:
 
 
 
-\*\*Fidelity spectrum\*\* — pick the cheapest tool that answers your question, then
+\*\*Fidelity spectrum\*\* — pick the cheapest tool that answers your question, then upgrade when
 
-upgrade when you need to:
+you need to:
 
 
 
@@ -102,9 +104,9 @@ upgrade when you need to:
 
 
 
-Plus `DataStorage` as a passive time-series provider and `OpenSurfaceTank` as a
+Plus `DataStorage` as a passive time-series provider and `OpenSurfaceTank` as a generic
 
-generic storage element.
+storage element.
 
 
 
@@ -124,15 +126,23 @@ cd mfwsi
 
 pip install -e .
 
+```
 
 
-Citation
+
+\---
+
+
+
+\## Citation
+
+
 
 If you use MFWSI in academic work, please cite:
 
 
 
-bibtex
+```bibtex
 
 @software{mfwsi,
 
@@ -146,21 +156,37 @@ bibtex
 
 }
 
-(Placeholder — will update on first tagged release.)
+```
 
 
 
-Status
-
-MFWSI is alpha — the core architecture is stable, the module library is
-
-growing, and APIs may still change. Feedback and contributions are very welcome.
-
-See CONTRIBUTING.md for how to get involved.
+\*(Placeholder — will update on first tagged release.)\*
 
 
 
-License
+\---
+
+
+
+\## Status
+
+
+
+MFWSI is alpha — the core architecture is stable, the module library is growing, and APIs may
+
+still change. It is currently developed by Leyang Liu on his own, but he dedicates all his
+
+efforts to making it usable. Feedback and contributions are very welcome.
+
+
+
+\---
+
+
+
+\## License
+
+
 
 MIT © 2025 <Your name>
 
