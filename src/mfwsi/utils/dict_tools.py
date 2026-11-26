@@ -85,3 +85,27 @@ def recursive_override_dicts(base_config: Dict[str, Any], override: Dict[str, An
         else:
             merged[key] = val
     return merged
+
+
+def merge_nested_dict(base: dict, override: dict, *,
+                      copy: bool = False, on_conflict=None) -> dict:
+    """Deep-merge ``override`` into ``base`` IN PLACE, with conflict detection.
+
+    - Nested dict levels are recursed (keyed by attr / request_type).
+    - At a leaf, if ``base`` already holds a different object under the same key,
+      ``on_conflict(key, old, new)`` is invoked BEFORE overwriting.
+    - ``copy=True`` deep-copies each incoming leaf value (default False, matching
+      the framework's shared-reference convention).
+
+    Returns ``base`` (mutated in place) for chaining.
+    """
+    for key, val in override.items():
+        if isinstance(val, dict) and key in base and isinstance(base[key], dict):
+            merge_nested_dict(base[key], val, copy=copy, on_conflict=on_conflict)
+        else:
+            if copy:
+                val = deep_copy(val)
+            if key in base and base[key] is not val and on_conflict is not None:
+                on_conflict(key, base[key], val)
+            base[key] = val
+    return base

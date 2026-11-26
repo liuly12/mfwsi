@@ -218,6 +218,7 @@ class Model:
                 from_node=self.nodes[spec['from_node']],
                 to_node=self.nodes[spec['to_node']],
                 ratios=spec.get('ratios'),
+                exclude_requests_self_attr=spec.get('exclude_requests_self_attr')
             )
             self.add_arcs([arc])
 

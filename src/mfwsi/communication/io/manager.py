@@ -6,7 +6,7 @@ from typing import Dict, List, Any
 from datetime import timedelta
 
 from mfwsi.structure.module import Module
-from mfwsi.utils.dict_tools import deep_copy
+from mfwsi.utils.dict_tools import deep_copy, merge_nested_dict
 from .request import Request, InputEnquireTemplate, OutputNotifyTemplate
 from .io_template import IOTemplate
 from .records import IORecords
@@ -228,3 +228,87 @@ class IOManager:
         tmpl.handler_templates = copy.deepcopy(self._handler_lib)
         tmpl.save_to_yaml(path)
         logger.info(f"Saved IO declarations to {path}")
+    
+    def extend_lib(self, extra_io_template, *, copy: bool = False) -> None:
+        """Merge an ``IOTemplate``'s declarations into this manager's live lib.
+    
+        Uses the same key rules as ``IOTemplate.add_*_templates``:
+          request  -> {req_type: {self_attr: {(to_module_type, request_name): tmpl}}}
+          handler  -> {self_attr: {(from_module_type, handler_name): tmpl}}
+    
+        Idempotent re-adding is allowed; overriding an *existing different* entry
+        logs a WARNING (not an error -- re-loading io_lib is a normal case).
+        Call ``model.initialize()`` afterwards to re-derive templates, and
+        ``save_lib_to_yaml()`` to persist the merged lib back to disk.
+    
+        Args:
+            extra_io_template: an ``IOTemplate`` built with ``add_*_templates``.
+            copy: deep-copy incoming templates (default False -> share references).
+        """
+        if not isinstance(extra_io_template, IOTemplate):
+            raise TypeError(
+                f"extend_lib expects an IOTemplate, got "
+                f"{type(extra_io_template).__name__}."
+            )
+    
+        def _warn(key, old, new):
+            logger.warning(
+                "[IOManager] IO entry %s overridden by extend_lib "
+                "(old=%r -> new=%r).", key,
+                getattr(old, 'request_name', getattr(old, 'handler_name', old)),
+                getattr(new, 'request_name', getattr(new, 'handler_name', new)),
+            )
+    
+        for req_type in ('input_enquire', 'output_notify'):
+            merge_nested_dict(
+                self._request_lib.setdefault(req_type, {}),
+                extra_io_template.request_templates.get(req_type, {}),
+                copy=copy, on_conflict=_warn,
+            )
+    
+        merge_nested_dict(
+            self._handler_lib,
+            extra_io_template.handler_templates,
+            copy=copy, on_conflict=_warn,
+        )
+    
+    
+    def remove_handler_from_lib(self, self_attr, from_module_type, handler_name):
+        """Remove a registered handler by (self_attr, (from_module_type, handler_name)).
+    
+        Symmetric counterpart to extend_lib. Idempotent: removing a key that is
+        absent is a no-op (WARNING, not error). Empty intermediate dicts are
+        pruned so the lib stays clean.
+        """
+        key = (from_module_type, handler_name)
+        attr_lib = self._handler_lib.get(self_attr)
+        if attr_lib is None or key not in attr_lib:
+            logging.warning(
+                'remove_handler: no handler %r on attr %r -- nothing removed',
+                handler_name, self_attr,
+            )
+            return
+        removed = attr_lib.pop(key)
+        logging.info(
+            'remove_handler: removed %r handler %r on attr %r',
+            from_module_type, handler_name, self_attr,
+        )
+        # prune empty intermediate dict so lookups stay honest
+        if not attr_lib:
+            del self._handler_lib[self_attr]
+        return removed
+    
+    
+    def remove_request_from_lib(self, request_type, self_attr, to_module_type, request_name):
+        key = (to_module_type, request_name)
+        inner = self._request_lib.get(request_type, {}).get(self_attr)
+        if inner is None or key not in inner:
+            logging.warning(
+                'remove_request: no request %r on attr %r -- nothing removed',
+                request_name, self_attr,
+            )
+            return
+        removed = inner.pop(key)
+        if not inner:
+            del self._request_lib[request_type][self_attr]
+        return removed
