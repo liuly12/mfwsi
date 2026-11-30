@@ -51,7 +51,11 @@ nav:
   - Home: getting_started.md
   - Architecture: architecture.md
   - Modules: module.md
-  - Communication: communication.md
+  - Communication:
+      - Overview: communication.md
+      - External Communication: communication/external_communication.md
+      - Internal Communication: communication/internal_communication.md
+  - Build a model: model.md
   - Multi-Timestep: multi_timestep.md
   - Fidelity Switching: fidelity_switching.md
   - FAQ: faq.md

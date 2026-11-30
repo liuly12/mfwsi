@@ -1,178 +1,112 @@
----
-
-# `docs/architecture.md`
-
-```markdown
 # Architecture Overview
 
-MFWSI is a **four-layer** framework. Each layer is independent; you only touch
-the layer that solves your problem.
-┌─────────────────────────────────────────────────────────────────┐
-│ ORCHESTRATION │
-│ Model → Node → Arc → Scheduler │
-│ Responsibility: running order, hybrid timestep, save/restore │
-├─────────────────────────────────────────────────────────────────┤
-│ COMMUNICATION │
-│ IOManager → IOTemplate → Request ↔ Handler │
-│ Responsibility: type-driven binding, message passing │
-├─────────────────────────────────────────────────────────────────┤
-│ MODULE │
-│ Module / CompositeModule │
-│ Responsibility: physics, attributes, behaviours │
-├─────────────────────────────────────────────────────────────────┤
-│ DESIGN │
-│ ModuleTemplate → ModuleBuilder → CodeGenerator │
-│ Responsibility: write a module in ~30 lines │
-└─────────────────────────────────────────────────────────────────┘
-↕
-modulelib/ (the library)
+MFWSI is organised as a **three-stage** framework. Each stage owns exactly one concern,
+so you only ever touch the layer that solves your problem.
 
-text
+```text
+┌───────────────────────────────────────────────────────────────┐
+│ 1 · DESIGN A MODULE                                           │
+│    Module / CompositeModule                                   │
+│    ModuleTemplate → ModuleBuilder → CodeGenerator             │
+│    Responsibility: physics, attributes, behaviours            │
+├───────────────────────────────────────────────────────────────┤
+│ 2 · COMMUNICATION                                             │
+│    Bulletin-board publish–acquire                             │
+│    IOManager → IOTemplate → Request ↔ Handler                 │
+│    Responsibility: message passing inside a composite and     │
+│    across modules                                             │
+├───────────────────────────────────────────────────────────────┤
+│ 3 · ORCHESTRATION                                             │
+│    Node → Arc → Scheduler → Model                             │
+│    Responsibility: running order, hybrid timestep,            │
+│    save / restore                                             │
+└───────────────────────────────────────────────────────────────┘
+```
 
-## The four layers in one sentence each
+The three stages are deliberately independent:
 
-| Layer | You touch it when... |
-|---|---|
-| **Design** | You write a new physics module. |
-| **Module** | You want to subclass / inspect / parameterise a module. |
-| **Communication** | You need two nodes to exchange data. |
-| **Orchestration** | You compose a full model and run it. |
+- **Module** knows nothing about communication — it only holds its own internal computational logic.
+- **Communication** knows nothing about scheduling — it only moves messages.
+- **Orchestration** knows nothing about physics — it only calls `run_one_timestep`.
 
-Most users only touch **Orchestration** (via `config.yaml`) and **Communication**
-(via `io_lib.yaml`). The other two are for framework developers and library
-authors.
-
-## How the layers compose
-
-A single simulation step traverses all four layers:
-Scheduler decides "who runs next"
-│
-▼
-Node.run_one_timestep()
-│
-├─► IOManager.prepare_step() ← COMMUNICATION
-│ pulls incoming data, sets self.inputs
-│
-├─► Module.run_behaviours() ← MODULE
-│ runs the physics for one step
-│
-└─► IOManager.finalize_step() ← COMMUNICATION
-pushes outgoing data, notifies downstream
-
-text
-
-The scheduler lives in **Orchestration** and decides *which* node runs *when*.
+This separation is what makes module switching flexible and plug-and-play.
 
 ## The five core objects
 
 ### Module
 
-The physics unit. A pure `Python` class that holds:
+The physics unit. A module is a plain Python class that owns the state, attributes and
+behaviours of one process. It exposes a single deterministic entry point,
+`run_one_timestep()`, and never reaches outside itself to fetch data.
 
-- **attributes** in four buckets: `parameters` (fixed), `inputs` (from upstream),
-  `outputs` (to downstream), `state_vars` (internal persistent state)
-- **behaviours** in three buckets: `initialisation` (runs once at `__init__`),
-  `running` (runs every timestep), `auxiliary` (helper methods, called by other
-  behaviours)
+A `CompositeModule` is a `Module` that contains other modules and composes them into a
+coherent subsystem.
 
-See [`docs/module.md`](module.md) for details.
+> See [module.md](module.md) for details.
 
-### CompositeModule
+### IOManager
 
-A `Module` that contains other modules. Two flavours:
+The communication hub of a node. It publishes the data a module produces and acquires the
+data it consumes through a *bulletin-board* pattern, so producers and consumers never refer
+to each other directly. It is driven by `IOTemplate` definitions and resolved at runtime
+through `Request ↔ Handler` matching.
 
-- **Dynamic sub-modules**: a family of modules with a shared template (e.g., an
-  arbitrary list of `RoutingTank` representing land units). Resolved at runtime
-  from a template in `modulelib/`.
-- **Fixed sub-modules**: a specific class instantiated once (e.g., a `Vegetation`
-  inside a `PerviousHRU`).
-
-Behaviour dispatch traverses the composite tree: parent's `running` behaviours
-may call `sub_module.run_behaviours()`.
+> See [communication.md](communication.md) for details.
 
 ### Node
 
-A `Module` + an `IOManager`. Nodes are the graph vertices. A node:
+A `Node` binds one `Module` to one `IOManager` and is therefore a vertex of the model graph.
+A node holds:
 
-- holds one module instance
-- holds its own `IOManager` (the live IO binding)
-- holds save config (which attributes to record, when)
-- has a `delta_t` (the coupling timestep)
+- a single module instance,
+- its own `IOManager` (the live IO binding),
+- its save configuration (which attributes to record, and when),
+- a `delta_t` — the coupling timestep for that node.
 
-`Node.run_one_timestep()` is what the scheduler calls.
+`Node.run_one_timestep()` is the method the scheduler calls.
 
 ### Arc
 
-A directed edge between two nodes. Carries one or both of:
+An `Arc` is a directed edge between two nodes. It carries the coupling relationship —
+which node's outputs feed which node's inputs — and is the unit the scheduler uses to reason
+about data dependencies.
 
-- an **enquire** (receiver asks sender for data)
-- a **notify** (sender pushes data to receiver)
+### Model
 
-Arcs are declared in `config.yaml`:
+The `Model` is the complete, executable graph: the set of nodes and arcs, plus a `Scheduler`
+that derives a valid `running_order`. It is the top-level object you build, configure and run.
 
-```yaml
-arcs:
-  - {from_node: ds, to_node: rg}
-  - {from_node: rg, to_node: gw, exclude_requests_self_attr: ['surface_runoff']}
-The exclude_requests_self_attr list filters out specific request types that
-should not travel over this particular arc. See docs/communication.md.
+## How the stages align
 
-IOTemplate
-The communication contract for one node. Lives in io_lib.yaml next to the
-module's module.py. Contains:
+A single simulation step traverses all three stages in a fixed order. The scheduler picks the
+next node, the IOManager loads its inputs, the module advances its physics, and the IOManager
+publishes its outputs downstream.
 
-request templates — messages the node sends or enquires
+```text
+for node in model.running_order:                 # ORCHESTRATION
+    # the Scheduler decides "who runs next"
+    │
+    ▼
+node.run_one_timestep()
+    │
+    ├─► io_manager.prepare_step()                # COMMUNICATION
+    │       pull incoming data, set self.inputs
+    │
+    ├─► module.run_behaviours()                  # MODULE
+    │       advance the physics for one step
+    │
+    └─► io_manager.finalize_step()               # COMMUNICATION
+            push outgoing data, notify downstream
+```
 
-handler templates — how the node responds to inbound messages
+The same loop repeats every coupling timestep, allowing nodes with different `delta_t` values
+to coexist within one run — this is the basis of MFWSI's hybrid-timestep support.
 
-When a node is created, Assembler._resolve_io_template auto-loads this file.
-To add case-specific I/O without touching the shipped YAML, use extend_lib.
+## See also
 
-The data flow at run time
-text
-              Scheduler (Orchestration)
-                     │
-     ┌───────────────┼─────────────────┐
-     ▼               ▼                 ▼
-  node_ds        node_rg            node_river
-     │               │                 │
-     ├─prepare──┐    │    ┌──prepare───┤
-     │          │    │    │            │
-     │          ▼    ▼    │            │
-     │       IOManager (Communication) │
-     │          │         │            │
-     │          ▼         ▼            │
-     │      Module.run_behaviours (Module)
-     │          │         │            │
-     │          ▼         ▼            │
-     │       IOManager.finalize_step   │
-     │          │         │            │
-     │          └────arcs─┴────────────┘
-     │
-     └─► results recorded to node._results
-The Scheduler (Orchestration) is the outermost loop. On each hybrid timestep,
-it iterates over running_order and calls run_one_timestep() on each node.
-
-What the four layers do NOT do
-Design does NOT know about IO — it only produces classes.
-
-Module does NOT know about arcs or nodes — it only knows self.
-
-Communication does NOT know about scheduling — it only moves messages.
-
-Orchestration does NOT know about physics — it only calls run_one_timestep.
-
-This separation is what makes "swap the gw module without touching the arcs"
-possible: the arcs, the scheduler, and the IO contract don't know (or care) which
-class is behind the gw node.
-
-See also
-docs/module.md — Module and CompositeModule in depth
-
-docs/communication.md — how arcs, requests, and handlers fit together
-
-docs/multi_timestep.md — how the scheduler decides who runs when
-
-docs/fidelity_switching.md — the framework's headline use case
-
-Tutorial 02 (examples/tutorials/02_composing_modules.ipynb) — composite modules in practice
+- [Getting Started](getting_started.md)
+- [Modules](module.md)
+- [Communication](communication.md)
+- [Multi-Timestep Coupling](multi_timestep.md)
+- [Fidelity Switching](fidelity_switching.md)
+- [FAQ](faq.md)
