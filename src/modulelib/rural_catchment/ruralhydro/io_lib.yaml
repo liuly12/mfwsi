@@ -1,0 +1,148 @@
+request_templates:
+  input_enquire:
+    rainfall:
+      DataStorage||enquire_rainfall:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - rainfall
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_rainfall
+        self_attr: rainfall
+        to_module_type: DataStorage
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_postprocessor
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+    reference_et:
+      DataStorage||enquire_reference_et:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - reference_et
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_reference_et
+        self_attr: reference_et
+        to_module_type: DataStorage
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_postprocessor
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+  output_notify:
+    surface_runoff:
+      RiverMuskingum||send_surface_runoffs:
+        target_attr: inflow
+        target_handler: general_handler
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_surface_runoffs
+        self_attr: surface_runoff
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+    subsurface_runoff:
+      RiverMuskingum||send_subsurface_runoffs:
+        target_attr: inflow
+        target_handler: general_handler
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_subsurface_runoffs
+        self_attr: subsurface_runoff
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+    percolation:
+      GroundwaterTank||send_percolation:
+        target_attr: recharge
+        target_handler: handle_recharge
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_percolation
+        self_attr: percolation
+        to_module_type: GroundwaterTank
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __dynamic_function__: true
+          code: 'request.info = {''name'': aux_attrs[''_name''], ''recharge'': bound_attr}'
+          dependencies: []
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+handler_templates: {}

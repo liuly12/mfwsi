@@ -24,6 +24,17 @@ perv_template.dep_manager.register('Soil', 'modulelib.rural_catchment.soil.modul
 perv_template.dep_manager.register('Vegetation', 'modulelib.rural_catchment.vegetation.module', 'Vegetation')
 perv_template.dep_manager.register('OpenSurfaceTank', 'modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
 
+# ========== 1. 完整注册所有缺失的输入/输出/参数 ==========
+perv_template.add_attr('irrigation', 'inputs', 0.0, 'm3', 'Irrigation')
+perv_template.add_attr('irrigation_demand', 'outputs', 0.0, 'm3', 'Irrigation demand')
+
+perv_template.add_attr('irrigation_efficiency', 'parameters', 1.0, '(0-1]', 'Irrigation efficiency')
+perv_template.add_attr('maximum_allowable_depletion_fraction', 'parameters', 0.0, '0-1', 'Max allowable depletion fraction')
+perv_template.add_attr('canopy_interception_depth', 'parameters', 0.001, 'm', 'Canopy interception depth')
+perv_template.add_attr('surface_runoff_coefficient', 'parameters', 0.25, '0-1', 'Surface runoff coefficient')
+perv_template.add_attr('percolation_coefficient', 'parameters', 0.1, '0-1', 'Percolation coefficient')
+
+# ========== 2. 修正子模块的 DeferredExpr 引用 ==========
 perv_template.add_attr('soil', 'state_vars', {
     '_class': 'Soil',
     'init_config': {
@@ -38,34 +49,40 @@ perv_template.add_attr('soil', 'state_vars', {
 perv_template.add_attr('vegetation', 'state_vars', {'_class': 'Vegetation', 'init_config': {}})
 perv_template.add_attr('canopy_storage', 'state_vars', {
     '_class': 'OpenSurfaceTank',
-    'init_config': {'area': DeferredExpr("{self.area}", variables=["self.area"]), 'depth': 0.001},
+    'init_config': {
+        'area': DeferredExpr("{self.area}", variables=["self.area"]), 
+        'depth': DeferredExpr("{self.canopy_interception_depth}", variables=["self.canopy_interception_depth"]) # 动态解析深度
+    },
     'acquire_keys': {
         ('PerviousHRU', 'rainfall'): 'inflow',
         ('PerviousHRU', 'reference_et'): 'potential_et' 
     }
 })
-perv_template.add_attr('irrigation', 'inputs', 0.0, 'm3', 'Irrigation')
 
+# ========== 3. 完整还原物理行为 ==========
 def perv_pot_et(self):
     """计算潜在蒸发量及灌溉需求，考虑植被生长状态"""
-    taw = self.soil.field_capacity - self.soil.wilting_point
-    raw = taw * self.vegetation.et_depletion_factor
-    dr = max(0.0, self.soil.field_capacity - self.soil.storage)
+    total_available_water = self.soil.field_capacity - self.soil.wilting_point
+    readily_available_water = total_available_water * self.vegetation.et_depletion_factor
+    root_zone_depletion = max(0.0, self.soil.field_capacity - self.soil.storage)
 
-    if taw <= 0:
-        # 田间持水量不大于凋萎点 —— 参数错误
-        stress = 0.0
-    elif dr <= raw:
-        stress = 1.0
-    elif dr >= taw:
-        # 土壤水低于凋萎点，完全胁迫
-        stress = 0.0
+    if root_zone_depletion < readily_available_water:
+        crop_water_stress = 1.0
     else:
-        denom = (1 - self.vegetation.et_depletion_factor) * taw
-        stress = (taw - dr) / denom if denom > 0 else 0.0
+        denom = (1 - self.vegetation.et_depletion_factor) * total_available_water
+        crop_water_stress = max(0.0, (total_available_water - root_zone_depletion) / denom) if denom > 0 else 0.0
 
-    potential_et = self.reference_et * self.vegetation.crop_factor * stress
+    potential_et = self.reference_et * self.vegetation.crop_factor * crop_water_stress
     self.publish(('PerviousHRU', 'potential_et'), potential_et)
+
+    # ★ 还原旧版缺失的灌溉需求计算
+    net_irrigation_demand = 0.0
+    if self.maximum_allowable_depletion_fraction is not None:
+        if self.vegetation.current_stage != 'fallow':
+            max_allowable_depletion = total_available_water * self.maximum_allowable_depletion_fraction
+            if root_zone_depletion > max_allowable_depletion:
+                net_irrigation_demand = root_zone_depletion - max_allowable_depletion
+    self.irrigation_demand = net_irrigation_demand / self.irrigation_efficiency
 
 def perv_attempt_infilt(self):
     """计算计划入渗"""
@@ -77,9 +94,10 @@ def perv_partition(self):
     self.actual_et = self.soil.actual_et + self.canopy_storage.actual_et
     eff_precip = self.soil.effective_precipitation
     
-    self.surface_runoff = eff_precip * 0.25 + self.soil.infiltration_excess
-    remaining = eff_precip - (eff_precip * 0.25)
-    self.percolation = remaining * 0.1
+    # ★ 严格使用传入的参数，而不是写死的数字
+    self.surface_runoff = eff_precip * self.surface_runoff_coefficient + self.soil.infiltration_excess
+    remaining = eff_precip * (1.0 - self.surface_runoff_coefficient)
+    self.percolation = remaining * self.percolation_coefficient
     self.subsurface_runoff = remaining - self.percolation
 
 perv_template.add_behaviours('running_behaviours', [perv_pot_et, perv_attempt_infilt, perv_partition])

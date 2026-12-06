@@ -1,0 +1,130 @@
+request_templates:
+  input_enquire: {}
+  output_notify:
+    seepage_loss:
+      GroundwaterTank||send_river_seepage:
+        target_attr: external_inflows
+        target_handler: handle_seepage
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_river_seepage
+        self_attr: seepage_loss
+        to_module_type: GroundwaterTank
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - _name
+        preprocessor:
+          __dynamic_function__: true
+          code: 'request.info = {''name'': aux_attrs[''_name''], ''seepage_loss'':
+            bound_attr}'
+          dependencies: []
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+    outflow:
+      RiverMuskingum||send_outflow_downstream:
+        target_attr: inflow
+        target_handler: general_handler
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_outflow_downstream
+        self_attr: outflow
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+handler_templates:
+  inflow:
+    '*||general_handler':
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: general_handler
+      self_attr: inflow
+      from_module_type: '*'
+      accepted_info_type: float
+      auxiliary_attrs: []
+      handler:
+        __dynamic_function__: true
+        code: result = bound_attr + request.info
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+    GroundwaterTank||handle_gwtank_baseflow:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_gwtank_baseflow
+      self_attr: inflow
+      from_module_type: GroundwaterTank
+      accepted_info_type: dict
+      auxiliary_attrs:
+      - _name
+      handler:
+        __dynamic_function__: true
+        code: 'self_name = aux_attrs[''_name'']
+
+          result = bound_attr + request.info[self_name]'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+  attempted_seepage:
+    GroundwaterTank||handle_gwtank_seepage_demand:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_gwtank_seepage_demand
+      self_attr: attempted_seepage
+      from_module_type: GroundwaterTank
+      accepted_info_type: dict
+      auxiliary_attrs:
+      - _name
+      handler:
+        __dynamic_function__: true
+        code: 'self_name = aux_attrs[''_name'']
+
+          result = request.info[self_name]'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler

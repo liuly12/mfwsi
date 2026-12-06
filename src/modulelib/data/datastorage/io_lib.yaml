@@ -1,0 +1,4 @@
+request_templates:
+  input_enquire: {}
+  output_notify: {}
+handler_templates: {}

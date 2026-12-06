@@ -32,6 +32,10 @@ class DataStorage(Module):
         if hasattr(self, '_auto_resolve'):
             self._auto_resolve()
 
+        # --- Execute Initialisation Behaviours ---
+        self.initialise_data_attrs()
+        self.transform_fmt()
+
     # --- INITIALISATION_BEHAVIOURS ---
     def initialise_data_attrs(self):
         """Dynamically create attributes from the data dictionary names."""

@@ -37,6 +37,14 @@ template.add_attr(attr_name='ground_cover', attr_type='state_vars', attr_value=0
 
 def validate_config(self):
     """Validate parameter integrity."""
+    # 0. Boundary normalization
+    #    YAML/JSON delivers lists; hand-written Python configs use tuples.
+    #    Normalize to tuple so all downstream code sees exactly one type.
+    self.crop_stage_days = {
+        stage: tuple(days) if isinstance(days, (list, tuple)) else days
+        for stage, days in self.crop_stage_days.items()
+    }
+
     required_stages = ['initial', 'development', 'mature', 'harvest']
     total_days = 367
 
@@ -45,7 +53,9 @@ def validate_config(self):
         if stage not in self.crop_stage_days:
             raise ValueError(f"Vegetation {self._name} init failed: missing stage {stage}")
         days = self.crop_stage_days[stage]
-        if not (isinstance(days, tuple) and len(days) == 2):
+        # Post-normalization this is always a tuple; (list, tuple) is kept as
+        # defensive coverage in case normalization was bypassed.
+        if not (isinstance(days, (list, tuple)) and len(days) == 2):
             raise ValueError(f"Vegetation {self._name} init failed: crop_stage_days['{stage}'] must be (start, end)")
         start, end = days
         if start < 0 or end > 366:
@@ -60,7 +70,7 @@ def validate_config(self):
         if curr_end == 366 and next_start == 0:
             continue
         raise ValueError(f"Vegetation {self._name} init failed: discontinuity between {required_stages[i]} and {required_stages[i+1]}")
-    
+
     # 3. Overlap validation
     coverage = [False] * 367
     for stage in required_stages:
@@ -90,7 +100,6 @@ def validate_config(self):
 
     if self.rooting_depth <= 0:
         raise ValueError(f"Vegetation {self._name} init failed: rooting_depth must be > 0")
-
 
 def calculate_vegetation_lifecycle(self):
     """Generate the daily time series for crop factors and covers."""

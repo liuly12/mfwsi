@@ -1,0 +1,330 @@
+request_templates:
+  input_enquire:
+    external_heads:
+      GroundwaterTank||enquire_gw_head:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - _name
+          - head
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_gw_head
+        self_attr: external_heads
+        to_module_type: GroundwaterTank
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - external_heads
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __dynamic_function__: true
+          code: "if attr_records.latest:\n    latest = attr_records.latest\n    aux_attrs['external_heads'].setdefault('gw',\
+            \ {})[latest['_name']] = latest['head']\nresult = aux_attrs['external_heads']"
+          dependencies: []
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+      GroundwaterTankExHead||enquire_gw_exhead:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - _name
+          - head
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_gw_exhead
+        self_attr: external_heads
+        to_module_type: GroundwaterTankExHead
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - external_heads
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __dynamic_function__: true
+          code: "if attr_records.latest:\n    latest = attr_records.latest\n    aux_attrs['external_heads'].setdefault('gw',\
+            \ {})[latest['_name']] = latest['head']\nresult = aux_attrs['external_heads']"
+          dependencies: []
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+      RiverMuskingum||enquire_river_head:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - _name
+          - depth
+          - datum
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_river_head
+        self_attr: external_heads
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - external_heads
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __dynamic_function__: true
+          code: "if attr_records.latest:\n    latest = attr_records.latest\n    aux_attrs['external_heads'].setdefault('surface_wb',\
+            \ {})[latest['_name']] = (latest['depth'] + latest['datum'], latest['datum'])\n\
+            result = aux_attrs['external_heads']"
+          dependencies: []
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+    well_fluxes:
+      DataStorage||enquire_gw_boundary_fluxes:
+        enquire_attrs:
+          __python_tuple__: true
+          items:
+          - gw_boundary_fluxes
+          - well_flux
+        request_type: input_enquire
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: enquire_gw_boundary_fluxes
+        self_attr: well_fluxes
+        to_module_type: DataStorage
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - well_fluxes
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: InputEnquireTemplate._default_preprocessor
+        postprocessor:
+          __dynamic_function__: true
+          code: "if attr_records.latest:\n    latest = attr_records.latest\n    aux_attrs['well_fluxes']['gw_boundary_flux']\
+            \ = latest['gw_boundary_fluxes']\n    aux_attrs['well_fluxes']['well_flux']\
+            \ = latest['well_flux']\nresult = aux_attrs['well_fluxes']"
+          dependencies: []
+        __class__: InputEnquireTemplate
+        __module__: mfwsi.communication.io.request
+  output_notify:
+    external_inflow_demands:
+      RiverMuskingum||send_river_seepage_demands:
+        target_attr: attempted_seepage
+        target_handler: handle_gwtank_seepage_demand
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_river_seepage_demands
+        self_attr: external_inflow_demands
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+    external_outflows:
+      RiverMuskingum||send_river_baseflow:
+        target_attr: inflow
+        target_handler: handle_gwtank_baseflow
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_river_baseflow
+        self_attr: external_outflows
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+      GroundwaterTank||send_gw_external_flows:
+        target_attr: external_inflows
+        target_handler: handle_lateral_flow
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_gw_external_flows
+        self_attr: external_outflows
+        to_module_type: GroundwaterTank
+        distribute_mode: sequential
+        auxiliary_attrs:
+        - _name
+        preprocessor:
+          __dynamic_function__: true
+          code: 'request.info = {''name'': aux_attrs[''_name''], ''external_outflows'':
+            bound_attr}'
+          dependencies: []
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+handler_templates:
+  recharge:
+    RuralHydro||handle_recharge:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_recharge
+      self_attr: recharge
+      from_module_type: RuralHydro
+      accepted_info_type: dict
+      auxiliary_attrs: []
+      handler:
+        __dynamic_function__: true
+        code: 'result = {**bound_attr, request.info[''name'']: request.info[''recharge'']}'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+  external_inflows:
+    GroundwaterTank||handle_lateral_flow:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_lateral_flow
+      self_attr: external_inflows
+      from_module_type: GroundwaterTank
+      accepted_info_type: dict
+      auxiliary_attrs:
+      - _name
+      handler:
+        __dynamic_function__: true
+        code: 'self_name = aux_attrs[''_name'']
+
+          result = {**bound_attr, request.info[''name'']: request.info[''external_outflows''][self_name]}'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+    GroundwaterTankExHead||handle_lateral_flow:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_lateral_flow
+      self_attr: external_inflows
+      from_module_type: GroundwaterTankExHead
+      accepted_info_type: dict
+      auxiliary_attrs:
+      - _name
+      handler:
+        __dynamic_function__: true
+        code: 'self_name = aux_attrs[''_name'']
+
+          result = {**bound_attr, request.info[''name'']: request.info[''external_outflows''][self_name]}'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+    UrbanHydro||handle_sewer_leakage:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_sewer_leakage
+      self_attr: external_inflows
+      from_module_type: UrbanHydro
+      accepted_info_type: dict
+      auxiliary_attrs: []
+      handler:
+        __dynamic_function__: true
+        code: 'result = {**bound_attr, request.info[''name'']: request.info[''leakage_to_gw'']}'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
+    RiverMuskingum||handle_seepage:
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: handle_seepage
+      self_attr: external_inflows
+      from_module_type: RiverMuskingum
+      accepted_info_type: dict
+      auxiliary_attrs: []
+      handler:
+        __dynamic_function__: true
+        code: 'result = {**bound_attr, request.info[''name'']: request.info[''seepage_loss'']}'
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler

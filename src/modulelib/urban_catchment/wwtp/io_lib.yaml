@@ -1,0 +1,81 @@
+request_templates:
+  input_enquire: {}
+  output_notify:
+    treated_effluent:
+      RiverMuskingum||send_treated_effluent:
+        target_attr: inflow
+        target_handler: general_handler
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_treated_effluent
+        self_attr: treated_effluent
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+    bypass:
+      RiverMuskingum||send_bypass:
+        target_attr: inflow
+        target_handler: general_handler
+        request_type: output_notify
+        dep_manager:
+          registry:
+            constants:
+              module_path: mfwsi.utils.constants
+              module_class: ''
+              init_params: {}
+          __class__: DependencyManager
+          __module__: mfwsi.core.dependency_manager
+        request_name: send_bypass
+        self_attr: bypass
+        to_module_type: RiverMuskingum
+        distribute_mode: sequential
+        auxiliary_attrs: []
+        preprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_preprocessor
+        postprocessor:
+          __callable__: true
+          module: mfwsi.communication.io.request
+          qualname: OutputNotifyTemplate._default_postprocessor
+        __class__: OutputNotifyTemplate
+        __module__: mfwsi.communication.io.request
+handler_templates:
+  inflow:
+    '*||general_handler':
+      dep_manager:
+        registry:
+          constants:
+            module_path: mfwsi.utils.constants
+            module_class: ''
+            init_params: {}
+        __class__: DependencyManager
+        __module__: mfwsi.core.dependency_manager
+      handler_name: general_handler
+      self_attr: inflow
+      from_module_type: '*'
+      accepted_info_type: float
+      auxiliary_attrs: []
+      handler:
+        __dynamic_function__: true
+        code: result = bound_attr + request.info
+        dependencies: []
+      __class__: HandlerTemplate
+      __module__: mfwsi.communication.io.handler
