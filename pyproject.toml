@@ -4,21 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mfwsi"
-version = "0.1.0"
+version = "0.1.1.dev1"
 description = "Multi-Fidelity Water System Integration framework"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [
-    { name = "Leyan" },
+    { name = "Leyang Liu" },
 ]
 dependencies = [
+    "pytest>=7.0.0",
     "numpy>=1.20.0",
     "matplotlib>=3.5.0",
     "PyYAML>=6.0",
+    "tqdm>=4.65.0",
+    "pandas>=2.0.0",
+    "pyarrow>=12.0.0"
 ]
 
-# 关键修改：去 src 目录下寻找 mfwsi 包
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["mfwsi*", "modulelib*"]
