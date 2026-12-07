@@ -81,10 +81,11 @@ class GW_MF6(Module):
 
     # --- INITIALISATION_BEHAVIOURS ---
     def _patch_apimodel_node_mapping(self):
-        """Monkey-patch ApiModel._set_node_mapping。
+        """Monkey-patch ApiModel._set_node_mapping.
     
-        原方法在节点数等于 NODES 长度时的分支有 bug；不 patch 无法修改 well 边界。
-        本方法幂等，重复调用安全。
+        The original method has a bug in the branch where the node count equals the
+        NODES length; without this patch, well boundaries cannot be modified.
+        This method is idempotent, so calling it repeatedly is safe.
         """
         def _set_node_mapping_fixed(api_model_self):
             node_addr = api_model_self.mf6.get_var_address(
@@ -109,10 +110,10 @@ class GW_MF6(Module):
         modflowapi.extensions.apimodel.ApiModel._set_node_mapping = _set_node_mapping_fixed
 
     def _extract_gwf_name(self):
-        """从 mfsim.nam 读取 GWF 模型名（大写）。"""
+        """Read the GWF model name (uppercase) from mfsim.nam."""
         nam_path = Path(self.workspace) / 'mfsim.nam'
         if not nam_path.exists():
-            raise FileNotFoundError(f'[GW_MF6] {self._name}: 找不到 {nam_path}')
+            raise FileNotFoundError(f'[GW_MF6] {self._name}: could not find {nam_path}')
         with open(nam_path) as f:
             for line in f:
                 stripped = line.strip()
@@ -122,15 +123,15 @@ class GW_MF6(Module):
                     self._gwf_name = stripped.split()[-1].upper()
                     return
         raise RuntimeError(
-            f'[GW_MF6] {self._name} 初始化失败：mfsim.nam 中未找到 GWF6 模型'
+            f'[GW_MF6] {self._name} initialisation failed: no GWF6 model found in mfsim.nam'
         )
 
     def initialise_engine(self):
-        """初始化瞬态引擎，绑定 ApiSimulation，缓存静态边界。"""
+        """Initialise the transient engine, bind the ApiSimulation and cache static boundaries."""
         if self.delta_t is None:
-            raise ValueError('瞬态模式下 delta_t 不能为 None')
+            raise ValueError('delta_t must not be None in transient mode')
         if self.end_time is None:
-            raise AttributeError(f'GW_MF6 {self._name} 没有设置 end_time，不会运行')
+            raise AttributeError(f'GW_MF6 {self._name} has no end_time set and will not run')
     
         self._ensure_mf6_engine()
         self._sim_grp = modflowapi.extensions.ApiSimulation.load(self._engine)
@@ -139,11 +140,11 @@ class GW_MF6(Module):
 
     # --- RUNNING_BEHAVIOURS ---
     def run_transient_step(self):
-        """执行一个瞬态时间步。"""
+        """Execute one transient time step."""
         if self.t > self.end_time:
             self._cleanup()
             print(
-                f'警告：MODFLOW {self._name} 时间 {self.t} 已超过 end_time {self.end_time}'
+                f'Warning: MODFLOW {self._name} time {self.t} has exceeded end_time {self.end_time}'
             )
             return None
     
@@ -164,7 +165,7 @@ class GW_MF6(Module):
     
         if not converged:
             raise RuntimeError(
-                f'瞬态步未收敛：step={self._step_count}, dt={dt_days:.3f} days'
+                f'Transient step did not converge: step={self._step_count}, dt={dt_days:.3f} days'
             )
     
         head = self._flopy_gwf.output.head().get_data()
@@ -178,10 +179,11 @@ class GW_MF6(Module):
 
     # --- AUXILIARY_BEHAVIOURS ---
     def _patch_apimodel_node_mapping(self):
-        """Monkey-patch ApiModel._set_node_mapping。
+        """Monkey-patch ApiModel._set_node_mapping.
     
-        原方法在节点数等于 NODES 长度时的分支有 bug；不 patch 无法修改 well 边界。
-        本方法幂等，重复调用安全。
+        The original method has a bug in the branch where the node count equals the
+        NODES length; without this patch, well boundaries cannot be modified.
+        This method is idempotent, so calling it repeatedly is safe.
         """
         def _set_node_mapping_fixed(api_model_self):
             node_addr = api_model_self.mf6.get_var_address(
@@ -206,7 +208,7 @@ class GW_MF6(Module):
         modflowapi.extensions.apimodel.ApiModel._set_node_mapping = _set_node_mapping_fixed
 
     def _ensure_flopy_loaded(self):
-        """加载 flopy 对象（只加载一次），并从 IMS 读取 outer_maximum。"""
+        """Load the flopy objects (only once) and read outer_maximum from the IMS file."""
         if self._flopy_gwf is not None:
             return
         self._flopy_sim = flopy.mf6.MFSimulation.load(
@@ -220,12 +222,12 @@ class GW_MF6(Module):
         self._validate_transient_stress_period()
 
     def _validate_transient_stress_period(self):
-        """瞬态模型约束：只允许 1 个应力期；边界包数据只在 SP0 定义。"""
+        """Transient model constraint: exactly 1 stress period; boundary data defined in SP0 only."""
         nper = self._flopy_sim.tdis.nper.data
         if nper != 1:
             raise RuntimeError(
-                f'[GW_MF6] {self._name} 初始化失败：瞬态模型必须恰好 1 个应力期，'
-                f'当前为 {nper} 个。'
+                f'[GW_MF6] {self._name} initialisation failed: a transient model must have exactly 1 '
+                f'stress period, but {nper} were found.'
             )
         for pkg_name in ['wel', 'ghb', 'riv', 'drn', 'chd', 'rch']:
             pkg = getattr(self._flopy_gwf, pkg_name, None)
@@ -237,12 +239,12 @@ class GW_MF6(Module):
             extra = set(spd.keys()) - {0}
             if extra:
                 raise RuntimeError(
-                    f'[GW_MF6] {self._name} 初始化失败：边界包 {pkg_name.upper()} '
-                    f'在 SP{extra} 定义了数据，但模型只有 SP0。'
+                    f'[GW_MF6] {self._name} initialisation failed: boundary package {pkg_name.upper()} '
+                    f'defines data in SP{extra}, but the model only has SP0.'
                 )
 
     def _patch_nstp_in_workspace(self, target_nstp=9999):
-        """确保 TDIS 的唯一 transient 应力期 nstp >= target_nstp，tsmult=1。"""
+        """Ensure the single transient stress period in TDIS has nstp >= target_nstp and tsmult=1."""
         ws = Path(self.workspace)
         tdis_file = None
         nam_file = ws / 'mfsim.nam'
@@ -259,7 +261,7 @@ class GW_MF6(Module):
             if tdis_files:
                 tdis_file = tdis_files[0]
         if tdis_file is None or not tdis_file.exists():
-            raise FileNotFoundError(f'找不到 TDIS 文件：{self.workspace}')
+            raise FileNotFoundError(f'Could not find the TDIS file in: {self.workspace}')
     
         with open(tdis_file) as f:
             lines = f.readlines()
@@ -304,7 +306,7 @@ class GW_MF6(Module):
             f.write(new_content)
 
     def _ensure_mf6_engine(self):
-        """初始化持久瞬态引擎（仅瞬态需要）。"""
+        """Initialise the persistent transient engine (required for transient mode only)."""
         if self._engine is not None:
             return
         self._ensure_flopy_loaded()
@@ -316,7 +318,7 @@ class GW_MF6(Module):
         self._transient_ready = True
 
     def _to_2d(self, data):
-        """1D / 标量 → 2D；从 modelgrid 取尺寸。"""
+        """Convert a scalar / 1D array to 2D; dimensions are taken from modelgrid."""
         self._ensure_flopy_loaded()
         mg = self._flopy_gwf.modelgrid
         arr = np.asarray(data, dtype=float)
@@ -326,10 +328,10 @@ class GW_MF6(Module):
             return np.full((mg.nrow, mg.ncol), arr)
         if arr.ndim == 1:
             return arr.reshape(mg.nrow, mg.ncol)
-        raise ValueError(f'_to_2d 只接受标量 / 1D / 2D，收到 ndim={arr.ndim}')
+        raise ValueError(f'_to_2d accepts only scalar / 1D / 2D input, got ndim={arr.ndim}')
 
     def _resolve_ts_in_data(self, pkg_name, data):
-        """把 wel / ghb / chd 边界数据中的 TS 名称替换为当前时间步数值。"""
+        """Replace TS names in wel / ghb / chd boundary data with values at the current step."""
         if pkg_name not in ('wel', 'ghb', 'chd'):
             return data
     
@@ -388,7 +390,7 @@ class GW_MF6(Module):
         return resolved
 
     def _set_list_bc(self, ml, pkg_name, data):
-        """把 list of tuples 转成 numpy recarray 赋给 modflowapi 包。"""
+        """Convert a list of tuples into a numpy recarray and assign it to the modflowapi package."""
         pkg = getattr(ml, f'{pkg_name}_0', None)
         if pkg is None:
             return
@@ -405,7 +407,7 @@ class GW_MF6(Module):
         pkg.stress_period_data = np.rec.array(records, dtype=dtype)
 
     def _sync_boundaries(self):
-        """把 self 中的 6 个边界列表同步到 modflowapi 模型。"""
+        """Sync the 6 boundary lists held on self into the modflowapi model."""
         if self._engine is None or self._ml is None:
             return
         boundary_map = [
@@ -426,7 +428,7 @@ class GW_MF6(Module):
             self._set_list_bc(self._ml, pkg_name, data)
 
     def _cache_boundaries_from_model(self):
-        """从 modflowapi 读 SPD，缓存为 list of tuples（仅数值，boundname 以 flopy 为准）。"""
+        """Read SPD from modflowapi and cache it as a list of tuples (values only; boundname follows flopy)."""
         if self._engine is None or self._ml is None:
             return
     
@@ -457,7 +459,7 @@ class GW_MF6(Module):
             setattr(self, f'{pkg_name}_data', rows)
 
     def _cache_static_boundaries_from_flopy(self):
-        """从 flopy 读初始 SPD（含 boundname / aux / TS 名称）。"""
+        """Read the initial SPD from flopy (including boundname / aux / TS names)."""
         gwf = self._flopy_gwf
         mg = gwf.modelgrid
         self.cell_area = mg.delr * mg.delc[:, np.newaxis]
@@ -496,7 +498,7 @@ class GW_MF6(Module):
             setattr(self, f'{pkg_name}_data', rows)
 
     def _solve_steady_core(self, mf6):
-        """纯稳态求解器：输入已初始化的 ModflowApi，返回收敛水头。"""
+        """Pure steady-state solver: takes an initialised ModflowApi and returns the converged head."""
         self._ensure_flopy_loaded()
         mf6.prepare_time_step(1e9)
         mf6.prepare_solve(1)
@@ -508,13 +510,13 @@ class GW_MF6(Module):
         mf6.finalize_solve(1)
         mf6.finalize_time_step()
         if not converged:
-            raise RuntimeError('稳态求解未收敛')
+            raise RuntimeError('Steady-state solve did not converge')
         mg = self._flopy_gwf.modelgrid
         head_flat = mf6.get_value(f'{self._gwf_name}/X')
         return head_flat.reshape(mg.nlay, mg.nrow, mg.ncol).copy()
 
     def _compute_baseflow_leakage(self):
-        """按 RIV boundname 汇总 baseflow / leakage。"""
+        """Aggregate baseflow / leakage by RIV boundname."""
         if getattr(self._ml, 'riv_0', None) is None:
             return {}, {}
         simvals = np.asarray(self._engine.get_value(f'{self._gwf_name}/RIV_0/SIMVALS'))
@@ -536,7 +538,7 @@ class GW_MF6(Module):
         return baseflow, leakage
 
     def _compute_lateral_flows(self):
-        """按 adjacent_boundary_cells 汇总 GHB 边界的 lateral inflow / outflow。"""
+        """Aggregate GHB lateral inflow / outflow according to adjacent_boundary_cells."""
         if getattr(self._ml, 'ghb_0', None) is None:
             return {}, {}
         simvals = np.asarray(self._engine.get_value(f'{self._gwf_name}/GHB_0/SIMVALS'))
@@ -557,7 +559,7 @@ class GW_MF6(Module):
         return lateral_flow_in, lateral_flow_out
 
     def run_steady(self):
-        """稳态求解：临时引擎 → 求解 → 更新 head / drawdown。"""
+        """Steady-state solve with a temporary engine, then update head / drawdown."""
         mf6 = modflowapi.ModflowApi(
             self._mf6_lib_path, working_directory=self.workspace
         )
@@ -572,7 +574,7 @@ class GW_MF6(Module):
         self._step_count += 1
 
     def _cleanup(self):
-        """释放 modflowapi 实例。"""
+        """Release the modflowapi instance."""
         engine = self._engine
         if engine is not None:
             try:

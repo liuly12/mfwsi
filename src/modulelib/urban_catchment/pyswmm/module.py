@@ -19,7 +19,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
     sim = None
     closed = False
     try:
-        # 重置pyswmm单例状态
+        # Reset pyswmm singleton state
         if hasattr(pyswmm.simulation, '_sim_state_instance'):
             pyswmm.simulation._sim_state_instance.sim_is_instantiated = False
         
@@ -36,7 +36,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
             if cmd['command'] == 'stop':
                 break
             if cmd['command'] == 'step':
-                # 设置降雨/入流
+                # Set rainfall / inflow boundary conditions
                 for gage_id, val in cmd.get('rainfall', {}).items():
                     sim._model.setGagePrecip(str(gage_id), float(val))
                 for node_id, val in cmd.get('inflow', {}).items():
@@ -57,7 +57,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
                 if end_reached:
                     sim_ended = True
 
-                # 统计排口流量
+                # Aggregate outfall flows
                 outfall_flow = 0.0
                 if not step_error and outfall_ids:
                     nodes = pyswmm.Nodes(sim)
@@ -78,34 +78,35 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
                 last_report_time = sim.current_time
         
         # ==============================================
-        # 正常退出路径：只调sim.close()，不要手动调任何底层函数！
+        # Normal exit path: only call sim.close(); do NOT
+        # invoke any lower-level SWMM API functions manually.
         # ==============================================
         if sim and not closed:
-            print(f"[子进程] 正常路径关闭sim")
-            sim.close()  # ✅ pyswmm内部自动处理swmm_end+swmm_close，正确写元数据
+            print(f"[Subprocess] Closing simulation via normal path")
+            sim.close()  # pyswmm internally handles swmm_end + swmm_close and writes metadata correctly
             closed = True
-            print(f"[子进程] sim关闭完成，准备发closed信号")
+            print(f"[Subprocess] Simulation closed; sending 'closed' signal")
             res_queue.put({'status': 'closed'})
-            print(f"[子进程] closed信号已发送")
+            print(f"[Subprocess] 'closed' signal sent")
     except Exception as e:
-        print(f"[子进程] 异常：{str(e)}")
+        print(f"[Subprocess] Exception: {str(e)}")
         traceback.print_exc()
         if sim and not closed:
             try:
-                print(f"[子进程] 异常路径关闭sim")
-                sim.close()  # ✅ 异常路径也只调sim.close()
+                print(f"[Subprocess] Closing simulation via exception path")
+                sim.close()  # Only call sim.close() on the exception path as well
                 closed = True
             except Exception as close_err:
-                print(f"[子进程] 异常路径关闭失败：{str(close_err)}")
+                print(f"[Subprocess] Failed to close simulation on exception path: {str(close_err)}")
         res_queue.put({'status': 'error', 'message': str(e), 'traceback': traceback.format_exc()})
     finally:
         if sim and not closed:
             try:
-                print(f"[子进程] finally兜底关闭sim")
-                sim.close()  # ✅ 兜底路径也只调sim.close()
+                print(f"[Subprocess] Closing simulation via finally fallback path")
+                sim.close()  # Fallback path also only calls sim.close()
             except Exception as e:
-                print(f"[子进程] 兜底关闭失败：{str(e)}")
-        print(f"[子进程] 退出")
+                print(f"[Subprocess] Fallback close failed: {str(e)}")
+        print(f"[Subprocess] Exiting")
 
 
 class PySWMM(Module):
@@ -211,7 +212,7 @@ class PySWMM(Module):
                     self._outfall_ids.append(parts[0])
     
         if not self._outfall_ids:
-            raise ValueError(f'[{self._name}] INP 中未找到出水口')
+            raise ValueError(f'[{self._name}] No outfalls found in the INP file')
 
     # --- RUNNING_BEHAVIOURS ---
     def _send_command(self):
@@ -226,11 +227,11 @@ class PySWMM(Module):
         if self.rainfall:
             invalid = set(self.rainfall.keys()) - self._valid_gage_ids
             if invalid:
-                raise KeyError(f'[{self._name}] 无效雨量计 ID: {sorted(invalid)}')
+                raise KeyError(f'[{self._name}] Invalid rain-gauge ID(s): {sorted(invalid)}')
         if self.inflow:
             invalid = set(self.inflow.keys()) - self._valid_node_ids
             if invalid:
-                raise KeyError(f'[{self._name}] 无效节点 ID: {sorted(invalid)}')
+                raise KeyError(f'[{self._name}] Invalid node ID(s): {sorted(invalid)}')
     
         self._cmd_queue.put({
             'command': 'step',
@@ -247,7 +248,7 @@ class PySWMM(Module):
     
         if result['status'] == 'error':
             self._cleanup_subprocess()
-            raise RuntimeError(f'[{self._name}] 子进程错误: {result.get("message")}')
+            raise RuntimeError(f'[{self._name}] Subprocess error: {result.get("message")}')
     
         self.outfall_flow_rate    = result.get('outfall_flow', 0.0)
         self.total_outflow_volume = result.get('outfall_volume', 0.0)
@@ -319,7 +320,7 @@ class PySWMM(Module):
         match = re.search(r'^\s*FLOW_UNITS\s+(\S+)', patched,
                           re.MULTILINE | re.IGNORECASE)
         if match and match.group(1).upper() in {'CFS', 'GPM', 'MGD'}:
-            raise ValueError(f'[{self._name}] INP 使用了美制单位，请改为 CMS')
+            raise ValueError(f'[{self._name}] INP uses US customary units; please switch to CMS')
     
         inp_dir = os.path.dirname(self.inp_file_path)
         self._results_dir = os.path.join(
@@ -343,7 +344,8 @@ class PySWMM(Module):
     
         self._process = mp.Process(
             target=_swmm_subprocess_entry,
-            # ✅ 参数顺序和函数签名严格对齐，补齐self.routing_step（对应配置里的30s子步长）
+            # Argument order must strictly match the function signature;
+            # self.routing_step corresponds to the configured sub-step (e.g. 30 s).
             args=(patched_path, self._cmd_queue, self._res_queue,
                   self.delta_t, self.routing_step, self._outfall_ids),
             name=f'SWMM-{self._name}'
@@ -356,13 +358,13 @@ class PySWMM(Module):
             self._process = None
             err_msg = ready.get('message', 'unknown error')
             err_tb = ready.get('traceback', '')
-            raise RuntimeError(f'[{self._name}] 子进程启动失败: {err_msg}\n{err_tb}')
+            raise RuntimeError(f'[{self._name}] Subprocess failed to start: {err_msg}\n{err_tb}')
         
         self._started = True
         self._finished = False
 
     def _cleanup_subprocess(self):
-        """Gracefully stop the subprocess (stop → join → terminate → kill)."""
+        """Gracefully stop the subprocess (stop -> join -> terminate -> kill)."""
         if self._process is None:
             return
     

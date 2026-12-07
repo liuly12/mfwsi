@@ -93,7 +93,7 @@ if __name__ == "__main__":
         depth=1.0, area=10.0,
         total_porosity=0.45, field_capacity=0.30, wilting_point=0.15,
         infiltration_capacity=40.0,
-        storage=3.5,                # <--- 修改点：初始 3.5 m3 超过了田间持水量 3.0 m3
+        storage=3.5,
         attempted_infiltration=1.0,
         potential_et=0.5
     )

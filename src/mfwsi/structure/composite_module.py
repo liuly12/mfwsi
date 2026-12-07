@@ -211,7 +211,7 @@ class CompositeModule(Module):
         module_category='static'
     ) -> 'Module':
         """Instantiates a sub-module, merges type defaults, and injects the bulletin board."""
-        # ★ 在这里加！检查是否已经被创建过了
+        # Check whether this module has already been created
         if module_name in self._module_index:
             print(f"[DEBUG WARNING] Module '{module_name}' is being re-created! Overwriting previous instance.")
         
@@ -219,10 +219,10 @@ class CompositeModule(Module):
             module_class = module_config.get('_class')
             if isinstance(module_class, str):
                 if '.' in module_class:
-                    # 情况 A：带点号的绝对路径，直接交给 module_loader
+                    # Case A: Dotted absolute path; delegate directly to module_loader
                     module_class = load_class_from_path(module_class)
                 else:
-                    # 情况 B：简单类名，必须从当前模块的全局命名空间找
+                    # Case B: Simple class name; must be resolved from the current module's global namespace
                     current_module = sys.modules.get(self.__class__.__module__)
                     if current_module and hasattr(current_module, module_class):
                         module_class = getattr(current_module, module_class)

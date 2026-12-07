@@ -1,3 +1,4 @@
+
 # -*- coding: utf-8 -*-
 """GW_MF6 — MODFLOW 6 groundwater module wrapped as an MFWSI Module."""
 from datetime import datetime
@@ -12,51 +13,52 @@ template = ModuleTemplate(
     category='groundwater',
 )
 
-# — parameters（构造期确定、运行时不变）—
-template.add_attr('cell_area', 'parameters', None, 'm2', '网格面积 [nrow x ncol]')
-template.add_attr('outer_maximum', 'parameters', 500, '-', 'IMS 外层迭代上限（从 IMS 文件读）')
-template.add_attr('end_time', 'parameters', None, '-', '仿真结束时间')
-template.add_attr('workspace', 'parameters', None, '-', 'MODFLOW 6 输入文件目录（必须）')
-template.add_attr('_mf6_lib_path', 'parameters', None, '-', 'libmf6 动态库路径（必须）')
-template.add_attr('_gwf_name', 'parameters', None, '-', 'GWF 模型名（大写，从 mfsim.nam 自动读取）')
-template.add_attr('adjacent_boundary_cells', 'parameters', {}, '-', 'GHB 边界与 (row, col) 的对应关系')
+# — parameters (fixed at construction, unchanged during run) —
+template.add_attr('cell_area', 'parameters', None, 'm2', 'Cell area [nrow x ncol]')
+template.add_attr('outer_maximum', 'parameters', 500, '-', 'IMS outer-iteration limit (read from the IMS file)')
+template.add_attr('end_time', 'parameters', None, '-', 'Simulation end time')
+template.add_attr('workspace', 'parameters', None, '-', 'MODFLOW 6 input file directory (required)')
+template.add_attr('_mf6_lib_path', 'parameters', None, '-', 'Path to the libmf6 shared library (required)')
+template.add_attr('_gwf_name', 'parameters', None, '-', 'GWF model name (uppercase, read automatically from mfsim.nam)')
+template.add_attr('adjacent_boundary_cells', 'parameters', {}, '-', 'Mapping from GHB boundary name to (row, col)')
 
-# — inputs（每步从外部同步）—
-template.add_attr('rch_data', 'inputs', None, 'm/d', '面状补给 SPD（list of tuples）')
-template.add_attr('chd_data', 'inputs', None, '-', '定水头边界 SPD')
-template.add_attr('riv_data', 'inputs', None, '-', '河流边界 SPD')
-template.add_attr('wel_data', 'inputs', None, '-', '抽水井 SPD')
-template.add_attr('drn_data', 'inputs', None, '-', '排水沟 SPD')
-template.add_attr('ghb_data', 'inputs', None, '-', '通用水头边界 SPD')
+# — inputs (synced from outside at every step) —
+template.add_attr('rch_data', 'inputs', None, 'm/d', 'Distributed recharge SPD (list of tuples)')
+template.add_attr('chd_data', 'inputs', None, '-', 'Constant-head boundary SPD')
+template.add_attr('riv_data', 'inputs', None, '-', 'River boundary SPD')
+template.add_attr('wel_data', 'inputs', None, '-', 'Well SPD')
+template.add_attr('drn_data', 'inputs', None, '-', 'Drain boundary SPD')
+template.add_attr('ghb_data', 'inputs', None, '-', 'General head boundary SPD')
 
-# — outputs（每步写回）—
-template.add_attr('baseflow', 'outputs', None, 'm3', '当前步基流总量（按 RIV boundname 汇总）')
-template.add_attr('leakage', 'outputs', None, 'm3', '当前步渗漏总量（按 RIV boundname 汇总）')
-template.add_attr('lateralflow_in', 'outputs', None, 'm3', '横向流入（按 GHB 边界汇总）')
-template.add_attr('lateralflow_out', 'outputs', None, 'm3', '横向流出（按 GHB 边界汇总）')
+# — outputs (written back at every step) —
+template.add_attr('baseflow', 'outputs', None, 'm3', 'Total baseflow in the current step (aggregated by RIV boundname)')
+template.add_attr('leakage', 'outputs', None, 'm3', 'Total leakage in the current step (aggregated by RIV boundname)')
+template.add_attr('lateralflow_in', 'outputs', None, 'm3', 'Lateral inflow (aggregated over GHB boundaries)')
+template.add_attr('lateralflow_out', 'outputs', None, 'm3', 'Lateral outflow (aggregated over GHB boundaries)')
 
-# — state_vars（跨步持久）—
-template.add_attr('_last_head', 'state_vars', None, 'm', '上一时刻水头场')
-template.add_attr('_step_count', 'state_vars', 0, '-', '已执行的瞬态步数')
-template.add_attr('_transient_ready', 'state_vars', False, '-', '瞬态引擎是否已初始化')
-template.add_attr('_engine', 'state_vars', None, '-', 'modflowapi 运行时引擎')
-template.add_attr('_flopy_sim', 'state_vars', None, '-', 'flopy MFSimulation')
-template.add_attr('_flopy_gwf', 'state_vars', None, '-', 'flopy ModflowGwf')
+# — state_vars (persist across steps) —
+template.add_attr('_last_head', 'state_vars', None, 'm', 'Head field at the previous time')
+template.add_attr('_step_count', 'state_vars', 0, '-', 'Number of transient steps executed')
+template.add_attr('_transient_ready', 'state_vars', False, '-', 'Whether the transient engine is initialised')
+template.add_attr('_engine', 'state_vars', None, '-', 'modflowapi runtime engine')
+template.add_attr('_flopy_sim', 'state_vars', None, '-', 'flopy MFSimulation object')
+template.add_attr('_flopy_gwf', 'state_vars', None, '-', 'flopy ModflowGwf object')
 template.add_attr('_sim_grp', 'state_vars', None, '-', 'modflowapi ApiSimulation')
-template.add_attr('_ml', 'state_vars', None, '-', 'ApiSimulation 中的模型实例')
-template.add_attr('_ts_cache', 'state_vars', None, '-', 'TS 名称 → 时间序列缓存')
-template.add_attr('head', 'state_vars', None, 'm', '当前水头场')
-template.add_attr('drawdown', 'state_vars', None, 'm', '降深场（稳态后为 None）')
+template.add_attr('_ml', 'state_vars', None, '-', 'Model instance inside the ApiSimulation')
+template.add_attr('_ts_cache', 'state_vars', None, '-', 'TS name to time series cache')
+template.add_attr('head', 'state_vars', None, 'm', 'Current head field')
+template.add_attr('drawdown', 'state_vars', None, 'm', 'Drawdown field (None after steady state)')
 
 # =========================================================================
-# 2. Behaviours — 辅助函数（Auxiliary）
+# 2. Behaviours — auxiliary functions
 # =========================================================================
 
 def _patch_apimodel_node_mapping(self):
-    """Monkey-patch ApiModel._set_node_mapping。
+    """Monkey-patch ApiModel._set_node_mapping.
 
-    原方法在节点数等于 NODES 长度时的分支有 bug；不 patch 无法修改 well 边界。
-    本方法幂等，重复调用安全。
+    The original method has a bug in the branch where the node count equals the
+    NODES length; without this patch, well boundaries cannot be modified.
+    This method is idempotent, so calling it repeatedly is safe.
     """
     def _set_node_mapping_fixed(api_model_self):
         node_addr = api_model_self.mf6.get_var_address(
@@ -82,7 +84,7 @@ def _patch_apimodel_node_mapping(self):
 
 
 def _ensure_flopy_loaded(self):
-    """加载 flopy 对象（只加载一次），并从 IMS 读取 outer_maximum。"""
+    """Load the flopy objects (only once) and read outer_maximum from the IMS file."""
     if self._flopy_gwf is not None:
         return
     self._flopy_sim = flopy.mf6.MFSimulation.load(
@@ -97,12 +99,12 @@ def _ensure_flopy_loaded(self):
 
 
 def _validate_transient_stress_period(self):
-    """瞬态模型约束：只允许 1 个应力期；边界包数据只在 SP0 定义。"""
+    """Transient model constraint: exactly 1 stress period; boundary data defined in SP0 only."""
     nper = self._flopy_sim.tdis.nper.data
     if nper != 1:
         raise RuntimeError(
-            f'[GW_MF6] {self._name} 初始化失败：瞬态模型必须恰好 1 个应力期，'
-            f'当前为 {nper} 个。'
+            f'[GW_MF6] {self._name} initialisation failed: a transient model must have exactly 1 '
+            f'stress period, but {nper} were found.'
         )
     for pkg_name in ['wel', 'ghb', 'riv', 'drn', 'chd', 'rch']:
         pkg = getattr(self._flopy_gwf, pkg_name, None)
@@ -114,13 +116,13 @@ def _validate_transient_stress_period(self):
         extra = set(spd.keys()) - {0}
         if extra:
             raise RuntimeError(
-                f'[GW_MF6] {self._name} 初始化失败：边界包 {pkg_name.upper()} '
-                f'在 SP{extra} 定义了数据，但模型只有 SP0。'
+                f'[GW_MF6] {self._name} initialisation failed: boundary package {pkg_name.upper()} '
+                f'defines data in SP{extra}, but the model only has SP0.'
             )
 
 
 def _patch_nstp_in_workspace(self, target_nstp=9999):
-    """确保 TDIS 的唯一 transient 应力期 nstp >= target_nstp，tsmult=1。"""
+    """Ensure the single transient stress period in TDIS has nstp >= target_nstp and tsmult=1."""
     ws = Path(self.workspace)
     tdis_file = None
     nam_file = ws / 'mfsim.nam'
@@ -137,7 +139,7 @@ def _patch_nstp_in_workspace(self, target_nstp=9999):
         if tdis_files:
             tdis_file = tdis_files[0]
     if tdis_file is None or not tdis_file.exists():
-        raise FileNotFoundError(f'找不到 TDIS 文件：{self.workspace}')
+        raise FileNotFoundError(f'Could not find the TDIS file in: {self.workspace}')
 
     with open(tdis_file) as f:
         lines = f.readlines()
@@ -183,7 +185,7 @@ def _patch_nstp_in_workspace(self, target_nstp=9999):
 
 
 def _ensure_mf6_engine(self):
-    """初始化持久瞬态引擎（仅瞬态需要）。"""
+    """Initialise the persistent transient engine (required for transient mode only)."""
     if self._engine is not None:
         return
     self._ensure_flopy_loaded()
@@ -196,7 +198,7 @@ def _ensure_mf6_engine(self):
 
 
 def _to_2d(self, data):
-    """1D / 标量 → 2D；从 modelgrid 取尺寸。"""
+    """Convert a scalar / 1D array to 2D; dimensions are taken from modelgrid."""
     self._ensure_flopy_loaded()
     mg = self._flopy_gwf.modelgrid
     arr = np.asarray(data, dtype=float)
@@ -206,11 +208,11 @@ def _to_2d(self, data):
         return np.full((mg.nrow, mg.ncol), arr)
     if arr.ndim == 1:
         return arr.reshape(mg.nrow, mg.ncol)
-    raise ValueError(f'_to_2d 只接受标量 / 1D / 2D，收到 ndim={arr.ndim}')
+    raise ValueError(f'_to_2d accepts only scalar / 1D / 2D input, got ndim={arr.ndim}')
 
 
 def _resolve_ts_in_data(self, pkg_name, data):
-    """把 wel / ghb / chd 边界数据中的 TS 名称替换为当前时间步数值。"""
+    """Replace TS names in wel / ghb / chd boundary data with values at the current step."""
     if pkg_name not in ('wel', 'ghb', 'chd'):
         return data
 
@@ -270,7 +272,7 @@ def _resolve_ts_in_data(self, pkg_name, data):
 
 
 def _set_list_bc(self, ml, pkg_name, data):
-    """把 list of tuples 转成 numpy recarray 赋给 modflowapi 包。"""
+    """Convert a list of tuples into a numpy recarray and assign it to the modflowapi package."""
     pkg = getattr(ml, f'{pkg_name}_0', None)
     if pkg is None:
         return
@@ -288,7 +290,7 @@ def _set_list_bc(self, ml, pkg_name, data):
 
 
 def _sync_boundaries(self):
-    """把 self 中的 6 个边界列表同步到 modflowapi 模型。"""
+    """Sync the 6 boundary lists held on self into the modflowapi model."""
     if self._engine is None or self._ml is None:
         return
     boundary_map = [
@@ -310,7 +312,7 @@ def _sync_boundaries(self):
 
 
 def _cache_boundaries_from_model(self):
-    """从 modflowapi 读 SPD，缓存为 list of tuples（仅数值，boundname 以 flopy 为准）。"""
+    """Read SPD from modflowapi and cache it as a list of tuples (values only; boundname follows flopy)."""
     if self._engine is None or self._ml is None:
         return
 
@@ -342,7 +344,7 @@ def _cache_boundaries_from_model(self):
 
 
 def _cache_static_boundaries_from_flopy(self):
-    """从 flopy 读初始 SPD（含 boundname / aux / TS 名称）。"""
+    """Read the initial SPD from flopy (including boundname / aux / TS names)."""
     gwf = self._flopy_gwf
     mg = gwf.modelgrid
     self.cell_area = mg.delr * mg.delc[:, np.newaxis]
@@ -382,7 +384,7 @@ def _cache_static_boundaries_from_flopy(self):
 
 
 def _solve_steady_core(self, mf6):
-    """纯稳态求解器：输入已初始化的 ModflowApi，返回收敛水头。"""
+    """Pure steady-state solver: takes an initialised ModflowApi and returns the converged head."""
     self._ensure_flopy_loaded()
     mf6.prepare_time_step(1e9)
     mf6.prepare_solve(1)
@@ -394,14 +396,14 @@ def _solve_steady_core(self, mf6):
     mf6.finalize_solve(1)
     mf6.finalize_time_step()
     if not converged:
-        raise RuntimeError('稳态求解未收敛')
+        raise RuntimeError('Steady-state solve did not converge')
     mg = self._flopy_gwf.modelgrid
     head_flat = mf6.get_value(f'{self._gwf_name}/X')
     return head_flat.reshape(mg.nlay, mg.nrow, mg.ncol).copy()
 
 
 def _compute_baseflow_leakage(self):
-    """按 RIV boundname 汇总 baseflow / leakage。"""
+    """Aggregate baseflow / leakage by RIV boundname."""
     if getattr(self._ml, 'riv_0', None) is None:
         return {}, {}
     simvals = np.asarray(self._engine.get_value(f'{self._gwf_name}/RIV_0/SIMVALS'))
@@ -424,7 +426,7 @@ def _compute_baseflow_leakage(self):
 
 
 def _compute_lateral_flows(self):
-    """按 adjacent_boundary_cells 汇总 GHB 边界的 lateral inflow / outflow。"""
+    """Aggregate GHB lateral inflow / outflow according to adjacent_boundary_cells."""
     if getattr(self._ml, 'ghb_0', None) is None:
         return {}, {}
     simvals = np.asarray(self._engine.get_value(f'{self._gwf_name}/GHB_0/SIMVALS'))
@@ -446,7 +448,7 @@ def _compute_lateral_flows(self):
 
 
 def run_steady(self):
-    """稳态求解：临时引擎 → 求解 → 更新 head / drawdown。"""
+    """Steady-state solve with a temporary engine, then update head / drawdown."""
     mf6 = modflowapi.ModflowApi(
         self._mf6_lib_path, working_directory=self.workspace
     )
@@ -462,7 +464,7 @@ def run_steady(self):
 
 
 def _cleanup(self):
-    """释放 modflowapi 实例。"""
+    """Release the modflowapi instance."""
     engine = self._engine
     if engine is not None:
         try:
@@ -475,14 +477,14 @@ def _cleanup(self):
     self._ml = None
 
 # =========================================================================
-# 3. Behaviours — 初始化 / 运行（Init / Run）
+# 3. Behaviours — initialisation / run
 # =========================================================================
 
 def _extract_gwf_name(self):
-    """从 mfsim.nam 读取 GWF 模型名（大写）。"""
+    """Read the GWF model name (uppercase) from mfsim.nam."""
     nam_path = Path(self.workspace) / 'mfsim.nam'
     if not nam_path.exists():
-        raise FileNotFoundError(f'[GW_MF6] {self._name}: 找不到 {nam_path}')
+        raise FileNotFoundError(f'[GW_MF6] {self._name}: could not find {nam_path}')
     with open(nam_path) as f:
         for line in f:
             stripped = line.strip()
@@ -492,16 +494,16 @@ def _extract_gwf_name(self):
                 self._gwf_name = stripped.split()[-1].upper()
                 return
     raise RuntimeError(
-        f'[GW_MF6] {self._name} 初始化失败：mfsim.nam 中未找到 GWF6 模型'
+        f'[GW_MF6] {self._name} initialisation failed: no GWF6 model found in mfsim.nam'
     )
 
 
 def initialise_engine(self):
-    """初始化瞬态引擎，绑定 ApiSimulation，缓存静态边界。"""
+    """Initialise the transient engine, bind the ApiSimulation and cache static boundaries."""
     if self.delta_t is None:
-        raise ValueError('瞬态模式下 delta_t 不能为 None')
+        raise ValueError('delta_t must not be None in transient mode')
     if self.end_time is None:
-        raise AttributeError(f'GW_MF6 {self._name} 没有设置 end_time，不会运行')
+        raise AttributeError(f'GW_MF6 {self._name} has no end_time set and will not run')
 
     self._ensure_mf6_engine()
     self._sim_grp = modflowapi.extensions.ApiSimulation.load(self._engine)
@@ -510,11 +512,11 @@ def initialise_engine(self):
 
 
 def run_transient_step(self):
-    """执行一个瞬态时间步。"""
+    """Execute one transient time step."""
     if self.t > self.end_time:
         self._cleanup()
         print(
-            f'警告：MODFLOW {self._name} 时间 {self.t} 已超过 end_time {self.end_time}'
+            f'Warning: MODFLOW {self._name} time {self.t} has exceeded end_time {self.end_time}'
         )
         return None
 
@@ -535,7 +537,7 @@ def run_transient_step(self):
 
     if not converged:
         raise RuntimeError(
-            f'瞬态步未收敛：step={self._step_count}, dt={dt_days:.3f} days'
+            f'Transient step did not converge: step={self._step_count}, dt={dt_days:.3f} days'
         )
 
     head = self._flopy_gwf.output.head().get_data()
@@ -548,7 +550,7 @@ def run_transient_step(self):
     self._cache_boundaries_from_model()
 
 # =========================================================================
-# 4. 注册 behaviours
+# 4. Register behaviours
 # =========================================================================
 template.add_behaviours('auxiliary_behaviours', [
     _patch_apimodel_node_mapping,
@@ -569,7 +571,7 @@ template.add_behaviours('auxiliary_behaviours', [
     _cleanup,
 ])
 template.add_behaviours('initialisation_behaviours', [
-    _patch_apimodel_node_mapping,   # 必须在加载引擎之前 patch
+    _patch_apimodel_node_mapping,   # must be patched before the engine is loaded
     _extract_gwf_name,
     initialise_engine,
 ])
@@ -659,13 +661,13 @@ if __name__ == "__main__":
     # ------------------------------------------------------------
     print("\n[5] Class registry / importability")
     try:
-        from mfwsi.core.module_loader import find_class_in_modulelib   # ← 改这里
+        from mfwsi.core.module_loader import find_class_in_modulelib   # <- patched import
         cls = find_class_in_modulelib('GW_MF6')
         print(f"    find_class_in_modulelib('GW_MF6') → {cls}")
         print(f"    cls.__module__ = {cls.__module__}")
         print(f"    same object as in-memory GW_MF6? {cls is GW_MF6}")
     except Exception as e:
-        print(f"    ❌ find_class_in_modulelib failed: {type(e).__name__}: {e}")
+        print(f"    [FAIL] find_class_in_modulelib failed: {type(e).__name__}: {e}")
 
     # ------------------------------------------------------------
     # [6] Instance-attribute inventory (requires instantiation)
@@ -682,7 +684,7 @@ if __name__ == "__main__":
         WS_PATH  = r'D:\path\to\your\mf6\workspace'
         LIB_PATH = r'D:\path\to\libmf6.dll'
         if not os.path.isdir(WS_PATH):
-            print(f"    ⚠️  WS_PATH not found: {WS_PATH}")
+            print(f"    [WARN] WS_PATH not found: {WS_PATH}")
         else:
             gw = GW_MF6(
                 name='gw_probe', t=datetime(2020, 1, 1), delta_t=86400.0,
@@ -698,4 +700,4 @@ if __name__ == "__main__":
                 names = sorted(gw._behaviours.get(beh_type, []))
                 print(f"    {beh_type:<26}: {len(names):>2}")
 
-    print("\n✅ Structural checks complete.")
+    print("\nStructural checks complete.")

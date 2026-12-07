@@ -1,11 +1,12 @@
+
 # -*- coding: utf-8 -*-
-"""HRU assembly: Base, Pervious and Impervious."""
+"""HRU assembly: BaseHRU, PerviousHRU and ImperviousHRU."""
 from datetime import datetime
 from mfwsi.design import ModuleTemplate, ModuleBuilder
 from mfwsi.utils.deferred_expression import DeferredExpr
 
 # =========================================================================
-# 0. Base HRU (category='base_hru')
+# 1. BaseHRU (category='base_hru') -- abstract interface for all HRUs
 # =========================================================================
 base_hru_template = ModuleTemplate(class_name='BaseHRU', base_class='CompositeModule', category='base_hru')
 base_hru_template.add_attr('rainfall', 'inputs', 0.0, 'm3', 'Rainfall')
@@ -17,24 +18,27 @@ base_hru_template.add_attr('subsurface_runoff', 'outputs', 0.0, 'm3', 'Subsurfac
 base_hru_template.add_attr('percolation', 'outputs', 0.0, 'm3', 'Percolation')
 BaseHRU = ModuleBuilder.build(base_hru_template)
 
-# --- 1. PerviousHRU (category='rural_catchment') ---
+# =========================================================================
+# 2. PerviousHRU (category='rural_catchment')
+# =========================================================================
 perv_template = ModuleTemplate(class_name='PerviousHRU', base_class='BaseHRU', category='rural_catchment')
+
+# --- 2.1 dependencies ---
 perv_template.dep_manager.register('BaseHRU', 'modulelib.base_hru.basehru.module', 'BaseHRU')
 perv_template.dep_manager.register('Soil', 'modulelib.rural_catchment.soil.module', 'Soil')
 perv_template.dep_manager.register('Vegetation', 'modulelib.rural_catchment.vegetation.module', 'Vegetation')
 perv_template.dep_manager.register('OpenSurfaceTank', 'modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
 
-# ========== 1. 完整注册所有缺失的输入/输出/参数 ==========
+# --- 2.2 inputs, outputs and parameters ---
 perv_template.add_attr('irrigation', 'inputs', 0.0, 'm3', 'Irrigation')
 perv_template.add_attr('irrigation_demand', 'outputs', 0.0, 'm3', 'Irrigation demand')
-
 perv_template.add_attr('irrigation_efficiency', 'parameters', 1.0, '(0-1]', 'Irrigation efficiency')
 perv_template.add_attr('maximum_allowable_depletion_fraction', 'parameters', 0.0, '0-1', 'Max allowable depletion fraction')
 perv_template.add_attr('canopy_interception_depth', 'parameters', 0.001, 'm', 'Canopy interception depth')
 perv_template.add_attr('surface_runoff_coefficient', 'parameters', 0.25, '0-1', 'Surface runoff coefficient')
 perv_template.add_attr('percolation_coefficient', 'parameters', 0.1, '0-1', 'Percolation coefficient')
 
-# ========== 2. 修正子模块的 DeferredExpr 引用 ==========
+# --- 2.3 sub-modules; area and depth are resolved lazily from self ---
 perv_template.add_attr('soil', 'state_vars', {
     '_class': 'Soil',
     'init_config': {
@@ -50,18 +54,18 @@ perv_template.add_attr('vegetation', 'state_vars', {'_class': 'Vegetation', 'ini
 perv_template.add_attr('canopy_storage', 'state_vars', {
     '_class': 'OpenSurfaceTank',
     'init_config': {
-        'area': DeferredExpr("{self.area}", variables=["self.area"]), 
-        'depth': DeferredExpr("{self.canopy_interception_depth}", variables=["self.canopy_interception_depth"]) # 动态解析深度
+        'area': DeferredExpr("{self.area}", variables=["self.area"]),
+        'depth': DeferredExpr("{self.canopy_interception_depth}", variables=["self.canopy_interception_depth"])
     },
     'acquire_keys': {
         ('PerviousHRU', 'rainfall'): 'inflow',
-        ('PerviousHRU', 'reference_et'): 'potential_et' 
+        ('PerviousHRU', 'reference_et'): 'potential_et'
     }
 })
 
-# ========== 3. 完整还原物理行为 ==========
+# --- 2.4 behaviours ---
 def perv_pot_et(self):
-    """计算潜在蒸发量及灌溉需求，考虑植被生长状态"""
+    """Compute potential ET and irrigation demand from vegetation water stress."""
     total_available_water = self.soil.field_capacity - self.soil.wilting_point
     readily_available_water = total_available_water * self.vegetation.et_depletion_factor
     root_zone_depletion = max(0.0, self.soil.field_capacity - self.soil.storage)
@@ -75,7 +79,7 @@ def perv_pot_et(self):
     potential_et = self.reference_et * self.vegetation.crop_factor * crop_water_stress
     self.publish(('PerviousHRU', 'potential_et'), potential_et)
 
-    # ★ 还原旧版缺失的灌溉需求计算
+    # Irrigation demand: refill the root zone beyond the allowable depletion
     net_irrigation_demand = 0.0
     if self.maximum_allowable_depletion_fraction is not None:
         if self.vegetation.current_stage != 'fallow':
@@ -85,16 +89,15 @@ def perv_pot_et(self):
     self.irrigation_demand = net_irrigation_demand / self.irrigation_efficiency
 
 def perv_attempt_infilt(self):
-    """计算计划入渗"""
+    """Water reaching the soil surface: canopy throughfall plus irrigation."""
     attempted_infiltration = self.canopy_storage.outflow + self.irrigation
     self.publish(('PerviousHRU', 'attempted_infiltration'), attempted_infiltration)
 
 def perv_partition(self):
-    """分配有效降水至径流产流"""
+    """Split effective precipitation into ET and the three runoff components."""
     self.actual_et = self.soil.actual_et + self.canopy_storage.actual_et
     eff_precip = self.soil.effective_precipitation
-    
-    # ★ 严格使用传入的参数，而不是写死的数字
+
     self.surface_runoff = eff_precip * self.surface_runoff_coefficient + self.soil.infiltration_excess
     remaining = eff_precip * (1.0 - self.surface_runoff_coefficient)
     self.percolation = remaining * self.percolation_coefficient
@@ -102,20 +105,25 @@ def perv_partition(self):
 
 perv_template.add_behaviours('running_behaviours', [perv_pot_et, perv_attempt_infilt, perv_partition])
 perv_template.set_behaviour_running_order([
-    'module:vegetation', 
-    'module:canopy_storage', 
-    'perv_pot_et', 
-    'perv_attempt_infilt', 
-    'module:soil', 
+    'module:vegetation',
+    'module:canopy_storage',
+    'perv_pot_et',
+    'perv_attempt_infilt',
+    'module:soil',
     'perv_partition'
 ])
 PerviousHRU = ModuleBuilder.build(perv_template)
 
-# --- 2. ImperviousHRU (category='urban_catchment') ---
+# =========================================================================
+# 3. ImperviousHRU (category='urban_catchment')
+# =========================================================================
 imperv_template = ModuleTemplate(class_name='ImperviousHRU', base_class='BaseHRU', category='urban_catchment')
+
+# --- 3.1 dependencies ---
 imperv_template.dep_manager.register('BaseHRU', 'modulelib.base_hru.basehru.module', 'BaseHRU')
 imperv_template.dep_manager.register('OpenSurfaceTank', 'modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
 
+# --- 3.2 parameters and sub-modules ---
 imperv_template.add_attr('depression_storage', 'state_vars', {
     '_class': 'OpenSurfaceTank',
     'init_config': {'area': DeferredExpr("{self.area}", variables=["self.area"]), 'depth': 0.002},
@@ -123,11 +131,14 @@ imperv_template.add_attr('depression_storage', 'state_vars', {
 })
 imperv_template.add_attr('evaporation_reduction_factor', 'parameters', 0.5, '0-1', 'Evap reduction')
 
+# --- 3.3 behaviours ---
 def imperv_pot_et(self):
+    """Potential ET over impervious cover, reduced by the evaporation factor."""
     potential_et = self.reference_et * (1 - self.evaporation_reduction_factor)
     self.publish(('ImperviousHRU', 'potential_et'), potential_et)
 
 def imperv_runoff(self):
+    """All water not held by depression storage or evaporated leaves as runoff."""
     self.actual_et = self.depression_storage.actual_et
     self.surface_runoff = self.depression_storage.outflow
     self.subsurface_runoff = 0.0
@@ -137,50 +148,46 @@ imperv_template.add_behaviours('running_behaviours', [imperv_pot_et, imperv_runo
 imperv_template.set_behaviour_running_order(['imperv_pot_et', 'module:depression_storage', 'imperv_runoff'])
 ImperviousHRU = ModuleBuilder.build(imperv_template)
 
-
 # =========================================================================
-# 3. Demonstration & Verification
+# 4. Demonstration and verification
 # =========================================================================
 if __name__ == "__main__":
     print("Building HRU modules...")
 
-    # ---------------------------------------------------------
-    # Demo 1: ImperviousHRU (Simple Surface Runoff)
-    # ---------------------------------------------------------
+    # --- 4.1 ImperviousHRU: simple surface runoff ---
+    # Expected: potential_et = 10.0 * (1 - 0.5) = 5.0; storage capacity = 100 * 0.002 = 0.2;
+    # actual_et limited to 0.2; surface_runoff = 100.0 - 0.2 = 99.8.
     imperv_hru = ImperviousHRU(
-        name="Impervious_Test", 
-        t=datetime(2024, 1, 1), 
+        name="Impervious_Test",
+        t=datetime(2024, 1, 1),
         delta_t=3600,
-        area=100.0, 
-        rainfall=100.0, 
+        area=100.0,
+        rainfall=100.0,
         reference_et=10.0,
         evaporation_reduction_factor=0.5,
         depression_storage={'storage': 0.0}
     )
-    
+
     imperv_hru.run_behaviours()
-    
-    # 预期物理逻辑：
-    # potential_et = reference_et * (1 - 0.5) = 10 * 0.5 = 5.0 m3
-    # depression_storage 容量 = 100 * 0.002 = 0.2 m3
-    # 洼蓄入流 100，容量 0.2，蒸发最大可蒸发 5.0 (但只有 0.2 的水量)，出流 99.8
-    # actual_et = 0.2
-    # surface_runoff = 99.8
+
     print("\n--- Testing ImperviousHRU ---")
     print(f"Potential ET:   {5.0:.2f} m3 (Expected: 5.00)")
     print(f"Actual ET:      {imperv_hru.actual_et:.2f} m3 (Expected: 0.20)")
     print(f"Surface Runoff: {imperv_hru.surface_runoff:.2f} m3 (Expected: 99.80)")
 
-
-    # ---------------------------------------------------------
-    # Demo 2: PerviousHRU (Complex Infiltration)
-    # ---------------------------------------------------------
+    # --- 4.2 PerviousHRU: full infiltration and ET pathway ---
+    # Expected: canopy capacity = 100 * 0.001 = 0.1, canopy ET = 0.1, throughfall = 49.9;
+    # soil field_capacity = 30.0, wilting_point = 15.0, infiltration capacity = 4.0;
+    # potential_et = 10.0 * 1.0 * 1.0 = 10.0; infiltration = min(49.9, 4.0) = 4.0,
+    # excess = 45.9; soil ET = 0 (storage stays below wilting point), soil storage = 4.0,
+    # effective_precip = 0; hence actual_et = 0.1, surface_runoff = 45.9,
+    # subsurface_runoff = 0.0, percolation = 0.0.
     perv_hru = PerviousHRU(
-        name="Pervious_Test", 
-        t=datetime(2024, 1, 1), 
+        name="Pervious_Test",
+        t=datetime(2024, 1, 1),
         delta_t=86400,
-        area=100.0, 
-        rainfall=50.0, 
+        area=100.0,
+        rainfall=50.0,
         reference_et=10.0,
         irrigation=0.0,
         vegetation={
@@ -207,32 +214,9 @@ if __name__ == "__main__":
         },
         canopy_storage={'depth': 0.001, 'storage': 0.0}
     )
-    
-    # 运行
+
     perv_hru.run_behaviours()
 
-    # 预期物理逻辑推导：
-    # 1. canopy_storage 容量 = 100 * 0.001 = 0.1 m3
-    #    potential_et = 10.0, 水量 = 50.0
-    #    冠层蒸发 = 0.1 (受限于容量)，冠层出流 = 50.0 - 0.1 = 49.9 m3
-    # 2. soil 转换: 
-    #    field_capacity = 0.3 * 100 = 30.0 m3
-    #    wilting_point = 0.15 * 100 = 15.0 m3
-    #    infiltration_capacity = 40mm * 0.001 * 100 = 4.0 m3
-    # 3. perv_pot_et = 10.0 * Kc(1.0) * stress(1.0) = 10.0 m3
-    # 4. attempted_infiltration = 49.9 + 0.0 = 49.9 m3
-    # 5. soil_water_balance:
-    #    actual_infiltration = min(49.9, 4.0) = 4.0 m3
-    #    excess = 49.9 - 4.0 = 45.9 m3
-    #    potential_storage = 0 + 4.0 - 10.0 = -6.0 (小于 wilting_point 15.0)
-    #    actual_et = max(0, 0 + 4.0 - 15.0) = 0.0
-    #    storage = 0 + 4.0 - 0 = 4.0 m3
-    #    effective_precip = 0.0
-    # 6. perv_partition:
-    #    actual_et = 0.0 (soil) + 0.1 (canopy) = 0.1 m3
-    #    surface_runoff = 0 * 0.25 + 45.9 = 45.9 m3
-    #    remaining = 0, percolation = 0, subsurface = 0
-    
     print("\n--- Testing PerviousHRU ---")
     print(f"Actual ET:        {perv_hru.actual_et:.2f} m3 (Expected: 0.10)")
     print(f"Surface Runoff:   {perv_hru.surface_runoff:.2f} m3 (Expected: 45.90)")

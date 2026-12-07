@@ -36,9 +36,9 @@ class TemplateBase:
     def _apply_state(self, state: dict) -> None:
         """Inverse of _get_state. Symmetric entry point for state restoration."""
         for key, val in state.items():
-            restored = SerializationTools.deserialize_value(val)          # ① 先 deserialize
-            restored = self._resolve_loaded_value(key, restored)          # ② 再后处理
-            setattr(self, key, restored)                                  # ③ 最后应用
+            restored = SerializationTools.deserialize_value(val)
+            restored = self._resolve_loaded_value(key, restored)
+            setattr(self, key, restored)
     
     @classmethod
     def from_state(cls, state: dict) -> 'TemplateBase':
@@ -46,7 +46,7 @@ class TemplateBase:
         instance = cls.__new__(cls)
         TemplateBase.__init__(instance)
         instance._apply_state(state)
-        if hasattr(instance, '__post_init__'):        # ← 加这段
+        if hasattr(instance, '__post_init__'):
             instance.__post_init__()
         return instance
     
@@ -58,7 +58,7 @@ class TemplateBase:
         for k, v in data.items():
             new_key = tuple(k.split('||')) if isinstance(k, str) and '||' in k else k
             restored_state[new_key] = v
-        self._apply_state(restored_state)         # ← 用 _apply_state，不再拼凑
+        self._apply_state(restored_state)
     
     def _resolve_loaded_value(self, key, val):
         """Post-process a deserialized value before setattr.

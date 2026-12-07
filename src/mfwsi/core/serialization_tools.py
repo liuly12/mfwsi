@@ -109,8 +109,8 @@ class SerializationTools:
             module = importlib.import_module(value['__module__'])
             cls = getattr(module, value['__class__'])
             
-            # TemplateBase 子类：走对称的 from_state 路径
-            from mfwsi.core.template_base import TemplateBase   # 延迟 import 避免循环
+            # TemplateBase subclass: from_state
+            from mfwsi.core.template_base import TemplateBase   # delayed import to aviod cycling
             if issubclass(cls, TemplateBase):
                 state = {k: v for k, v in value.items() if k not in ('__class__', '__module__')}
                 return cls.from_state(state)

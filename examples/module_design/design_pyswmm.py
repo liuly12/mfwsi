@@ -21,7 +21,8 @@ from mfwsi.design import ModuleTemplate, ModuleBuilder
 # All imports go INSIDE the body so the function is self-contained after
 # being copied into module.py and pickled by multiprocessing.spawn.
 # =========================================================================
-# 模块级函数（不是类方法，不需要self），参数顺序和args严格对齐
+# Module-level function (not a class method, no self required).
+# Argument order must strictly match the args tuple passed to mp.Process.
 def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_step, outfall_ids):
     import traceback
     import pyswmm
@@ -29,7 +30,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
     sim = None
     closed = False
     try:
-        # 重置pyswmm单例状态
+        # Reset pyswmm singleton state
         if hasattr(pyswmm.simulation, '_sim_state_instance'):
             pyswmm.simulation._sim_state_instance.sim_is_instantiated = False
         
@@ -46,7 +47,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
             if cmd['command'] == 'stop':
                 break
             if cmd['command'] == 'step':
-                # 设置降雨/入流
+                # Set rainfall / inflow boundary conditions
                 for gage_id, val in cmd.get('rainfall', {}).items():
                     sim._model.setGagePrecip(str(gage_id), float(val))
                 for node_id, val in cmd.get('inflow', {}).items():
@@ -67,7 +68,7 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
                 if end_reached:
                     sim_ended = True
 
-                # 统计排口流量
+                # Aggregate outfall flows
                 outfall_flow = 0.0
                 if not step_error and outfall_ids:
                     nodes = pyswmm.Nodes(sim)
@@ -88,34 +89,35 @@ def _swmm_subprocess_entry(patched_path, cmd_queue, res_queue, delta_t, routing_
                 last_report_time = sim.current_time
         
         # ==============================================
-        # 正常退出路径：只调sim.close()，不要手动调任何底层函数！
+        # Normal exit path: only call sim.close(); do NOT
+        # invoke any lower-level SWMM API functions manually.
         # ==============================================
         if sim and not closed:
-            print(f"[子进程] 正常路径关闭sim")
-            sim.close()  # ✅ pyswmm内部自动处理swmm_end+swmm_close，正确写元数据
+            print(f"[Subprocess] Closing simulation via normal path")
+            sim.close()  # pyswmm internally handles swmm_end + swmm_close and writes metadata correctly
             closed = True
-            print(f"[子进程] sim关闭完成，准备发closed信号")
+            print(f"[Subprocess] Simulation closed; sending 'closed' signal")
             res_queue.put({'status': 'closed'})
-            print(f"[子进程] closed信号已发送")
+            print(f"[Subprocess] 'closed' signal sent")
     except Exception as e:
-        print(f"[子进程] 异常：{str(e)}")
+        print(f"[Subprocess] Exception: {str(e)}")
         traceback.print_exc()
         if sim and not closed:
             try:
-                print(f"[子进程] 异常路径关闭sim")
-                sim.close()  # ✅ 异常路径也只调sim.close()
+                print(f"[Subprocess] Closing simulation via exception path")
+                sim.close()  # Only call sim.close() on the exception path as well
                 closed = True
             except Exception as close_err:
-                print(f"[子进程] 异常路径关闭失败：{str(close_err)}")
+                print(f"[Subprocess] Failed to close simulation on exception path: {str(close_err)}")
         res_queue.put({'status': 'error', 'message': str(e), 'traceback': traceback.format_exc()})
     finally:
         if sim and not closed:
             try:
-                print(f"[子进程] finally兜底关闭sim")
-                sim.close()  # ✅ 兜底路径也只调sim.close()
+                print(f"[Subprocess] Closing simulation via finally fallback path")
+                sim.close()  # Fallback path also only calls sim.close()
             except Exception as e:
-                print(f"[子进程] 兜底关闭失败：{str(e)}")
-        print(f"[子进程] 退出")
+                print(f"[Subprocess] Fallback close failed: {str(e)}")
+        print(f"[Subprocess] Exiting")
 
 
 
@@ -129,29 +131,29 @@ template = ModuleTemplate(
 )
 
 # — parameters —
-template.add_attr('inp_file_path',  'parameters', '',   '-',     'INP 文件路径（必须）')
-template.add_attr('routing_step',   'parameters', 300.0,'s',     '路由步长')
-template.add_attr('_sim_end_time',  'parameters', None, '-',     '模拟结束时间（None → 默认一年）')
+template.add_attr('inp_file_path',  'parameters', '',   '-',     'Path to the SWMM INP file (required)')
+template.add_attr('routing_step',   'parameters', 300.0,'s',     'Routing time step')
+template.add_attr('_sim_end_time',  'parameters', None, '-',     'Simulation end time (None -> default one year)')
 
 # — inputs —
-template.add_attr('rainfall', 'inputs', {}, 'mm/h', '降雨 {gage_id: value}')
-template.add_attr('inflow',   'inputs', {}, 'm³/s', '入流 {node_id: value}')
+template.add_attr('rainfall', 'inputs', {}, 'mm/h', 'Rainfall intensities {gage_id: value}')
+template.add_attr('inflow',   'inputs', {}, 'm³/s', 'External inflows {node_id: value}')
 
 # — outputs —
-template.add_attr('total_outflow_volume', 'outputs', 0.0, 'm³',   '出水体积')
-template.add_attr('outfall_flow_rate',    'outputs', 0.0, 'm³/s', '出水流量')
+template.add_attr('total_outflow_volume', 'outputs', 0.0, 'm³',   'Total outfall volume')
+template.add_attr('outfall_flow_rate',    'outputs', 0.0, 'm³/s', 'Outfall flow rate')
 
 # — state_vars —
-template.add_attr('_cmd_queue',        'state_vars', None,  '-', '命令队列')
-template.add_attr('_res_queue',        'state_vars', None,  '-', '结果队列')
-template.add_attr('_process',          'state_vars', None,  '-', '子进程')
-template.add_attr('_started',          'state_vars', False, '-', '是否启动')
-template.add_attr('_finished',         'state_vars', False, '-', '是否完成')
-template.add_attr('_valid_gage_ids',   'state_vars', set(), '-', '有效雨量计 ID')
-template.add_attr('_valid_node_ids',   'state_vars', set(), '-', '有效节点 ID')
-template.add_attr('_outfall_ids',      'state_vars', [],    '-', '出水口 ID')
-template.add_attr('_results_dir',      'state_vars', None,  '-', '结果目录')
-template.add_attr('_patched_inp_path', 'state_vars', None,  '-', 'patched INP 路径')
+template.add_attr('_cmd_queue',        'state_vars', None,  '-', 'Command queue')
+template.add_attr('_res_queue',        'state_vars', None,  '-', 'Result queue')
+template.add_attr('_process',          'state_vars', None,  '-', 'Subprocess handle')
+template.add_attr('_started',          'state_vars', False, '-', 'Whether the subprocess has started')
+template.add_attr('_finished',         'state_vars', False, '-', 'Whether the simulation has finished')
+template.add_attr('_valid_gage_ids',   'state_vars', set(), '-', 'Valid rain-gauge IDs')
+template.add_attr('_valid_node_ids',   'state_vars', set(), '-', 'Valid node IDs')
+template.add_attr('_outfall_ids',      'state_vars', [],    '-', 'Outfall node IDs')
+template.add_attr('_results_dir',      'state_vars', None,  '-', 'Results output directory')
+template.add_attr('_patched_inp_path', 'state_vars', None,  '-', 'Path to the patched INP file')
 
 
 # =========================================================================
@@ -206,7 +208,7 @@ def _parse_inp(self):
                 self._outfall_ids.append(parts[0])
 
     if not self._outfall_ids:
-        raise ValueError(f'[{self._name}] INP 中未找到出水口')
+        raise ValueError(f'[{self._name}] No outfalls found in the INP file')
 
 
 # =========================================================================
@@ -224,11 +226,11 @@ def _send_command(self):
     if self.rainfall:
         invalid = set(self.rainfall.keys()) - self._valid_gage_ids
         if invalid:
-            raise KeyError(f'[{self._name}] 无效雨量计 ID: {sorted(invalid)}')
+            raise KeyError(f'[{self._name}] Invalid rain-gauge ID(s): {sorted(invalid)}')
     if self.inflow:
         invalid = set(self.inflow.keys()) - self._valid_node_ids
         if invalid:
-            raise KeyError(f'[{self._name}] 无效节点 ID: {sorted(invalid)}')
+            raise KeyError(f'[{self._name}] Invalid node ID(s): {sorted(invalid)}')
 
     self._cmd_queue.put({
         'command': 'step',
@@ -246,7 +248,7 @@ def _receive_result(self):
 
     if result['status'] == 'error':
         self._cleanup_subprocess()
-        raise RuntimeError(f'[{self._name}] 子进程错误: {result.get("message")}')
+        raise RuntimeError(f'[{self._name}] Subprocess error: {result.get("message")}')
 
     self.outfall_flow_rate    = result.get('outfall_flow', 0.0)
     self.total_outflow_volume = result.get('outfall_volume', 0.0)
@@ -321,7 +323,7 @@ def _prepare_patched_inp(self):
     match = re.search(r'^\s*FLOW_UNITS\s+(\S+)', patched,
                       re.MULTILINE | re.IGNORECASE)
     if match and match.group(1).upper() in {'CFS', 'GPM', 'MGD'}:
-        raise ValueError(f'[{self._name}] INP 使用了美制单位，请改为 CMS')
+        raise ValueError(f'[{self._name}] INP uses US customary units; please switch to CMS')
 
     inp_dir = os.path.dirname(self.inp_file_path)
     self._results_dir = os.path.join(
@@ -346,7 +348,8 @@ def _start_subprocess(self, patched_path):
 
     self._process = mp.Process(
         target=_swmm_subprocess_entry,
-        # ✅ 参数顺序和函数签名严格对齐，补齐self.routing_step（对应配置里的30s子步长）
+        # Argument order must strictly match the function signature;
+        # self.routing_step corresponds to the configured sub-step (e.g. 30 s).
         args=(patched_path, self._cmd_queue, self._res_queue,
               self.delta_t, self.routing_step, self._outfall_ids),
         name=f'SWMM-{self._name}'
@@ -359,14 +362,14 @@ def _start_subprocess(self, patched_path):
         self._process = None
         err_msg = ready.get('message', 'unknown error')
         err_tb = ready.get('traceback', '')
-        raise RuntimeError(f'[{self._name}] 子进程启动失败: {err_msg}\n{err_tb}')
+        raise RuntimeError(f'[{self._name}] Subprocess failed to start: {err_msg}\n{err_tb}')
     
     self._started = True
     self._finished = False
 
 
 def _cleanup_subprocess(self):
-    """Gracefully stop the subprocess (stop → join → terminate → kill)."""
+    """Gracefully stop the subprocess (stop -> join -> terminate -> kill)."""
     if self._process is None:
         return
 
@@ -416,7 +419,7 @@ template.dep_manager.register('re',      're')
 # Build
 # =========================================================================
 print('Building PySWMM...')
-PySWMM = ModuleBuilder.build(template)   # is_temp 默认 False，落盘
+PySWMM = ModuleBuilder.build(template)   # is_temp defaults to False; writes to disk
 
 print(f'  class  : {PySWMM}')
 print(f'  module : {PySWMM.__module__}')

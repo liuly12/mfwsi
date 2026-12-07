@@ -112,37 +112,40 @@ class Model:
     def connect_arcs(self, draw_topology_graph: bool = True):
         """Inject ``self.arcs`` into each node's ``connected_arcs`` and rebuild
         the derived IO templates via ``register_arcs()``.
-
-        派生态约定
-        ----------
-        ``io_manager.request_templates`` / ``handler_templates`` 是由
-        ``register_arcs()`` 从 ``request_lib`` / ``handler_lib`` +
-        ``connected_arcs`` 派生出来的**临时产物**。本方法每次调用先清空它们
-        再重建，因此：
-
-          * 幂等：可重复调用。
-          * 用户自定义 IO 必须写入 ``io_manager`` 的 **lib**，不能直接改
-            ``templates``；后者会在下次 ``connect_arcs`` 时被丢弃。
-          * 改完 lib 后再次调用本方法（或 ``initialize()``）即可生效。
+    
+        Derived-state convention
+        ------------------------
+        ``io_manager.request_templates`` / ``handler_templates`` are **transient
+        artefacts** derived by ``register_arcs()`` from ``request_lib`` /
+        ``handler_lib`` plus ``connected_arcs``. This method clears them on every
+        call before rebuilding, therefore:
+    
+          * Idempotent: it can be called repeatedly.
+          * User-defined IO must be written into the ``io_manager`` **lib**, never
+            into ``templates`` directly; the latter is discarded on the next
+            ``connect_arcs`` call.
+          * After editing the lib, call this method (or ``initialize()``) again
+            for the changes to take effect.
         """
-        # (1) 清空派生态（与 connected_arcs 成对清，避免残留旧绑定）
+        # (1) Clear derived state (cleared together with connected_arcs so that no
+        #     stale bindings remain).
         for node in self.nodes.values():
             io = node.io_manager
             io.request_templates = {'input_enquire': {}, 'output_notify': {}}
             io.handler_templates = {}
             io.connected_arcs = {'receiving': {}, 'sending': {}}
-
-        # (2) 注入 arc 拓扑
+    
+        # (2) Inject the arc topology.
         for arc in self.arcs.values():
             if arc.from_node.name not in self.nodes or arc.to_node.name not in self.nodes:
                 raise KeyError(f"Arc '{arc.name}' references a missing node.")
             self.nodes[arc.from_node.name].io_manager.connected_arcs['sending'][arc.name] = arc
             self.nodes[arc.to_node.name].io_manager.connected_arcs['receiving'][arc.name] = arc
-
-        # (3) 从 lib 重新派生 templates
+    
+        # (3) Re-derive templates from the lib.
         for node in self.nodes.values():
             node.io_manager.register_arcs()
-
+    
         if draw_topology_graph:
             TopologyVisualiser(self.nodes, self.arcs).draw_topology_graph()
 
