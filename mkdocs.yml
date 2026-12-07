@@ -47,12 +47,17 @@ markdown_extensions:
   - attr_list
   - md_in_html
 
+validation:
+  links:
+    not_found: warn
+    absolute_links: ignore
+
 nav:
   - Home: getting_started.md
   - Architecture: architecture.md
   - Modules: module.md
-  - Communication:
-      - Overview: communication.md
+  - Communication: 
+      - Overview: communication.md # 如果你有顶层的 communication.md，建议加上这行
       - External Communication: communication/external_communication.md
       - Internal Communication: communication/internal_communication.md
   - Build a model: model.md
