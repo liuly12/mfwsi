@@ -1,5 +1,5 @@
 site_name: MFWSI Documentation
-
+site_url: https://liuly12.github.io/mfwsi/
 docs_dir: docs
 
 theme:
@@ -53,11 +53,12 @@ validation:
     absolute_links: ignore
 
 nav:
-  - Home: getting_started.md
+  - Home: index.md
+  - Getting Started: getting_started.md
   - Architecture: architecture.md
   - Modules: module.md
   - Communication: 
-      - Overview: communication.md # 如果你有顶层的 communication.md，建议加上这行
+      - Overview: communication.md
       - External Communication: communication/external_communication.md
       - Internal Communication: communication/internal_communication.md
   - Build a model: model.md
