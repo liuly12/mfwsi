@@ -24,7 +24,7 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mfwsi*", "modulelib*"]
+include = ["mfwsi*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

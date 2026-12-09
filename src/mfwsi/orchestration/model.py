@@ -82,6 +82,7 @@ class Model:
 
     def __init__(self, name: str = 'Model'):
         self.name = name
+        self.output_dir: str = ""
 
         # Topology
         self.nodes: Dict[str, Node] = {}
@@ -199,6 +200,10 @@ class Model:
         # (1) Metadata - assign BEFORE instantiating nodes (needs self.t_start)
         if 'name' in config:
             self.name = config['name']
+        
+        if 'output_dir' in config:
+            self.output_dir = config['output_dir']
+        
         self.t_start = parse_datetime(config['t_start'])
         self.t_end = parse_datetime(config['t_end'])
         self.running_order = list(config.get('running_order', []))
@@ -265,7 +270,7 @@ class Model:
                 node.module._update_all_module_t()
 
         # 2. Setup Results Manager
-        results_mgr = ResultsSaver(self.name, self.nodes)
+        results_mgr = ResultsSaver(self.name, self.nodes, self.output_dir)
 
         # 3. Time Stepping
         total_steps = int((self.t_end - self.t_start).total_seconds() / self.hybrid_time_step)

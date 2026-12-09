@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
 """Results: Handles the extraction and serialization of simulation data."""
 import json
+from pathlib import Path
 import pandas as pd
 import numpy as np
 
 class ResultsSaver:
     """Collects data from nodes and saves them to Parquet (scalars) and JSON (complex)."""
     
-    def __init__(self, model_name: str, nodes: dict):
+    def __init__(self, model_name: str, nodes: dict, output_dir: str = ""):
         self.model_name = model_name
         self.nodes = nodes
+        
+        self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
 
     def save_final_results(self):
         parquet_records = []
@@ -36,10 +40,12 @@ class ResultsSaver:
                         })
                         
         if parquet_records:
-            pd.DataFrame(parquet_records).to_parquet(f"results_{self.model_name}.parquet", index=False)
+            parquet_path = self.output_dir / f"results_{self.model_name}.parquet"
+            pd.DataFrame(parquet_records).to_parquet(parquet_path, index=False)
             
         if json_payload:
-            with open(f"results_{self.model_name}.json", 'w', encoding='utf-8') as f:
+            json_path = self.output_dir / f"results_{self.model_name}.json"
+            with open(json_path, 'w', encoding='utf-8') as f:
                 json.dump(json_payload, f, ensure_ascii=False, indent=2)
                 
         # Clean memory

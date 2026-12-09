@@ -24,10 +24,10 @@ BaseHRU = ModuleBuilder.build(base_hru_template)
 perv_template = ModuleTemplate(class_name='PerviousHRU', base_class='BaseHRU', category='rural_catchment')
 
 # --- 2.1 dependencies ---
-perv_template.dep_manager.register('BaseHRU', 'modulelib.base_hru.basehru.module', 'BaseHRU')
-perv_template.dep_manager.register('Soil', 'modulelib.rural_catchment.soil.module', 'Soil')
-perv_template.dep_manager.register('Vegetation', 'modulelib.rural_catchment.vegetation.module', 'Vegetation')
-perv_template.dep_manager.register('OpenSurfaceTank', 'modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
+perv_template.dep_manager.register('BaseHRU', 'mfwsi.modulelib.base_hru.basehru.module', 'BaseHRU')
+perv_template.dep_manager.register('Soil', 'mfwsi.modulelib.rural_catchment.soil.module', 'Soil')
+perv_template.dep_manager.register('Vegetation', 'mfwsi.modulelib.rural_catchment.vegetation.module', 'Vegetation')
+perv_template.dep_manager.register('OpenSurfaceTank', 'mfwsi.modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
 
 # --- 2.2 inputs, outputs and parameters ---
 perv_template.add_attr('irrigation', 'inputs', 0.0, 'm3', 'Irrigation')
@@ -120,8 +120,8 @@ PerviousHRU = ModuleBuilder.build(perv_template)
 imperv_template = ModuleTemplate(class_name='ImperviousHRU', base_class='BaseHRU', category='urban_catchment')
 
 # --- 3.1 dependencies ---
-imperv_template.dep_manager.register('BaseHRU', 'modulelib.base_hru.basehru.module', 'BaseHRU')
-imperv_template.dep_manager.register('OpenSurfaceTank', 'modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
+imperv_template.dep_manager.register('BaseHRU', 'mfwsi.modulelib.base_hru.basehru.module', 'BaseHRU')
+imperv_template.dep_manager.register('OpenSurfaceTank', 'mfwsi.modulelib.tank.opensurfacetank.module', 'OpenSurfaceTank')
 
 # --- 3.2 parameters and sub-modules ---
 imperv_template.add_attr('depression_storage', 'state_vars', {
