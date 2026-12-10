@@ -1,4 +1,3 @@
-
 # -*- coding: utf-8 -*-
 """Unit tests for mfwsi.utils.data_loader.DataLoader (leaf spec reader).
 
@@ -49,6 +48,7 @@ def test_read_wide_format_default_value_column(loader, tmp_path):
     path = _write(tmp_path, "wide.csv", "value\n2024-01-01,2.5\n2024-01-02,3.5\n")
     out = loader.load({"type": "csv", "path": path, "index_column": 0})
     assert out == {datetime(2024, 1, 1): 2.5, datetime(2024, 1, 2): 3.5}
+    # Reinforcement: ensure keys are datetime, not str (pandas parse_dates behavior varies)
     assert all(isinstance(k, datetime) for k in out)
 
 
@@ -87,6 +87,27 @@ def test_read_long_format_no_matching_variable(loader, tmp_path):
         loader.load({"type": "csv", "path": path, "variable": "snow"})
 
 
+def test_read_long_format_missing_variable_column(loader, tmp_path):
+    """Declares variable= but CSV lacks 'variable' column -> ValueError."""
+    path = _write(tmp_path, "no_var_col.csv", "time,value\n2024-01-01,1.0\n")
+    with pytest.raises(ValueError, match="has no 'variable' column"):
+        loader.load({"type": "csv", "path": path, "variable": "precipitation"})
+
+
+def test_read_long_format_custom_time_format(loader, tmp_path):
+    """Non-standard time format that pandas cannot infer; requires explicit time_format."""
+    csv = ("time,value\n"
+           "01Jan2024,5.0\n"
+           "02Jan2024,6.0\n")
+    path = _write(tmp_path, "custom_fmt.csv", csv)
+    out = loader.load({
+        "type": "csv", "path": path,
+        "time_column": "time",
+        "time_format": "%d%b%Y",
+    })
+    assert out == {datetime(2024, 1, 1): 5.0, datetime(2024, 1, 2): 6.0}
+
+
 def test_read_missing_value_column(loader, tmp_path):
     path = _write(tmp_path, "nv.csv", "time,val\n2024-01-01,1.0\n")
     with pytest.raises(ValueError, match="value_column='value'"):
@@ -123,6 +144,17 @@ def test_missing_constant_unknown_axis_key_errors(loader):
                            "time_axis_from": "rainfall"}}
     with pytest.raises(KeyError, match="not yet loaded"):
         loader.load(spec, existing={})
+
+
+def test_missing_constant_defaults_value_to_zero(loader):
+    """When on_missing.strategy='constant' omits value, silently falls back to 0.0 (source uses .get('value', 0.0))."""
+    path = str("/does/not/exist.csv")
+    existing = {"ref": {datetime(2024, 1, 1): 1.0}}
+    spec = {"type": "csv", "path": path,
+            "on_missing": {"strategy": "constant",
+                           "time_axis_from": "ref"}}
+    out = loader.load(spec, existing=existing)
+    assert out == {datetime(2024, 1, 1): 0.0}
 
 
 def test_missing_unknown_strategy_errors(loader):

@@ -53,7 +53,7 @@ class TemplateBase:
     def load_from_yaml(self, filename: str) -> None:
         with open(filename, 'r', encoding='utf-8') as f:
             data = yaml.safe_load(f)
-        # 顶层 tuple key 还原（当前逻辑，OK）
+
         restored_state = {}
         for k, v in data.items():
             new_key = tuple(k.split('||')) if isinstance(k, str) and '||' in k else k

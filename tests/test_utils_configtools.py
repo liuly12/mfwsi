@@ -25,7 +25,6 @@ def test_deep_merge_basic():
     result = deep_merge_configs(base, override)
     
     assert result == {"a": 1, "b": 3, "c": 4}
-    # Ensure the original base dictionary was not mutated
     assert base == {"a": 1, "b": 2}
 
 
@@ -57,6 +56,45 @@ def test_deep_merge_type_mismatch():
     assert result == {"config": "string_replacement"}
 
 
+def test_deep_merge_immutability():
+    """Test that neither base nor override (including nested objects) are mutated."""
+    base = {"nested": {"a": 1}, "list": [1, 2]}
+    override = {"nested": {"b": 2}, "list": [3]}
+    
+    base_copy = {"nested": {"a": 1}, "list": [1, 2]}
+    override_copy = {"nested": {"b": 2}, "list": [3]}
+    
+    deep_merge_configs(base, override)
+    
+    assert base == base_copy
+    assert override == override_copy
+
+
+def test_deep_merge_dynamic_vs_plain_dict():
+    """Test that dynamic config merged with plain dict falls back to recursive merge."""
+    base = {
+        "component": {
+            "family": "test",
+            "default_items": ["A"],
+            "extra": "base_val"
+        }
+    }
+    override = {
+        "component": {
+            "new_key": "override_val"
+            # Not a dynamic config (missing 'default_items')
+        }
+    }
+    
+    result = deep_merge_configs(base, override)
+    
+    # Should do normal recursive merge, not dynamic merge
+    assert result["component"]["family"] == "test"
+    assert result["component"]["default_items"] == ["A"]
+    assert result["component"]["extra"] == "base_val"
+    assert result["component"]["new_key"] == "override_val"
+
+
 # =========================================================================
 # Tests for Class-Keyed List Merging
 # =========================================================================
@@ -71,9 +109,10 @@ def test_is_class_keyed_list():
     assert is_class_keyed_list([{"val": 1}]) is False
     assert is_class_keyed_list(["string_item"]) is False
     assert is_class_keyed_list({"not_a_list": True}) is False
+    assert is_class_keyed_list([{"_class": "A"}, "string"]) is False  # mixed types
 
 
-def test_merge_list_by_class():
+def test_merge_list_by_class_basic():
     """Test merging lists based on the '_class' identifier."""
     base_list = [
         {"_class": "A", "val": 1, "name": "base_a"},
@@ -85,14 +124,24 @@ def test_merge_list_by_class():
     ]
     
     result = merge_list_by_class(base_list, override_list)
-    
-    # Convert to dict for order-independent assertion
     result_dict = {item["_class"]: item for item in result}
     
     assert len(result_dict) == 3
     assert result_dict["A"] == {"_class": "A", "val": 99, "name": "base_a"}
     assert result_dict["B"] == {"_class": "B", "val": 2}
     assert result_dict["C"] == {"_class": "C", "val": 3}
+
+
+def test_merge_list_by_class_preserves_order():
+    """Test that merged list preserves base order then appends new override items."""
+    base = [{"_class": "B"}, {"_class": "A"}]
+    override = [{"_class": "C"}, {"_class": "A"}]
+    
+    result = merge_list_by_class(base, override)
+    classes = [item["_class"] for item in result]
+    
+    # Base order: B, A; then new from override: C
+    assert classes == ["B", "A", "C"]
 
 
 def test_deep_merge_with_class_list():
@@ -103,8 +152,9 @@ def test_deep_merge_with_class_list():
     result = deep_merge_configs(base, override)
     
     assert len(result["modules"]) == 2
-    assert {"_class": "A", "val": 2} in result["modules"]
-    assert {"_class": "B", "val": 3} in result["modules"]
+    result_dict = {item["_class"]: item for item in result["modules"]}
+    assert result_dict["A"] == {"_class": "A", "val": 2}
+    assert result_dict["B"] == {"_class": "B", "val": 3}
 
 
 # =========================================================================
@@ -123,7 +173,7 @@ def test_is_dynamic_module_config():
     assert is_dynamic_module_config("not_a_dict") is False
 
 
-def test_merge_dynamic_module_config():
+def test_merge_dynamic_module_config_full():
     """Test merging of dynamic module family configurations."""
     base = {
         "family": "family_a",
@@ -140,15 +190,32 @@ def test_merge_dynamic_module_config():
     
     result = merge_dynamic_module_config(base, override)
     
-    # family and items are overwritten
     assert result["family"] == "family_b"
     assert result["items"] == {"new": "data"}
-    
-    # default_items are combined and deduplicated
     assert result["default_items"] == ["item1", "item2", "item3"]
-    
-    # init_config_per_item is recursively merged
     assert result["init_config_per_item"] == {"param1": 10, "param2": 20}
+
+
+def test_merge_dynamic_module_config_empty_init_configs():
+    """Test that empty init_config_per_item dicts from base are preserved as-is."""
+    base = {"family": "f", "default_items": [], "init_config_per_item": {}}
+    override = {"family": "f", "default_items": [], "init_config_per_item": {}}
+
+    result = merge_dynamic_module_config(base, override)
+
+    # base.copy() preserves the key; condition skips merge but does not delete
+    assert "init_config_per_item" in result
+    assert result["init_config_per_item"] == {}
+
+
+def test_merge_dynamic_module_config_override_only_init():
+    """Test merging when only override has init_config_per_item."""
+    base = {"family": "f", "default_items": ["A"]}
+    override = {"family": "f", "default_items": [], "init_config_per_item": {"x": 1}}
+    
+    result = merge_dynamic_module_config(base, override)
+    
+    assert result["init_config_per_item"] == {"x": 1}
 
 
 def test_deep_merge_with_dynamic_config():
