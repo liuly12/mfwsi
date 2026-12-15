@@ -1,67 +1,83 @@
 # MFWSI — Multi-Fidelity Water System Integration
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
-![Status](https://img.shields.io/badge/status-alpha-orange)
+[![PyPI version](https://img.shields.io/pypi/v/mfwsi.svg)](https://pypi.org/project/mfwsi/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://liuly12.github.io/mfwsi/)
 
-**MFWSI** is a modular simulation framework for **multi-fidelity water-system modelling**.
-It lets you couple heterogeneous hydrological / hydraulic / hydrogeological models
-across water systems behind a single, declarative orchestration layer, and swap one for another
-**without touching the coupling skeleton**.
-
-If you have ever tried to bolt a lumped catchment model to a finite-difference groundwater
-solver and to a SWMM storm sewer, you know the pain. MFWSI exists to facilitate this process.
+**MFWSI** is a modular simulation framework for **multi-fidelity water-system modelling**. 
+Fidelity is the degree of realism with which real-world processes are represented (Razavi et al., 2012). If you have ever tried to couple a lumped catchment model, a finite-difference groundwater solver, and a SWMM storm sewer, you know the integration pain. MFWSI exists to facilitate this: it lets you couple hydrological, hydraulic, and hydrogeological models of various fidelity levels, and **swap one for another without touching the coupling skeleton**.
 
 ---
 
-## Why MFWSI?
+## Why multi-fidelity?
 
-Most integrated water models are either:
+Different water management sectors prefer different model fidelities:
+- **Groundwater managers** use high-fidelity **MODFLOW** for head distributions.
+- **Urban drainage operators** use high-fidelity **SWMM** for stormwater.
+- **Catchment planners** use middle-fidelity models like **HBV** for budgets.
+- **Environmental regulators** may use low-fidelity **machine learning** predictors.
 
-- **Monolithic** — one big script that hard-codes the coupling, so replacing one compartment
-  means rewriting the whole pipeline; or
-- **Ad-hoc** — a graveyard of `pd.read_csv` + `np.interp` + unit-conversion bugs stitched
-  together with hope.
+Fixing a subsystem’s fidelity creates a dilemma in integrated management: it may provide too detailed or too coarse information for cross-sector coordination. To facilitate genuine system-level decision-making, integrated tools must accommodate diverse fidelity requirements by allowing modules to be inserted or switched as needs evolve.
 
-MFWSI is derived based on the Water System Integration Modelling Framework (WSIMOD). WSIMOD
-can couple catchment-scale modules with middle-fidelity mass balance features. It is then
-expanded with the following features to make the model coupling adapt to multi-fidelity, which
-is of great need in integrated water management to balance both the needs for system-level
-interactions and subsystem details for subsystem stakeholders.
+MFWSI provides a **plug-and-play architecture** that meets this need without forcing you to rewrite the coupling logic.
+
+---
+
+## How MFWSI works
+
+MFWSI is derived from the Water System Integration Modelling Framework ([WSIMOD](https://github.com/ImperialCollegeLondon/wsi)) and expanded with the following core features:
 
 | Feature | What it means |
 |---|---|
-| **Generic module template** | Separate computation from communication so that switching one module won't impact the rest. |
-| **Message-passing interfaces** | Tailored for internal and external communications. |
-| **Multi-timestep by design** | Every node has its own `delta_t`; the scheduler derives the global hybrid step. Nested sub-step solvers (SWMM, MODFLOW 6) plug in natively. |
-| **Fidelity switching workflow** | Swap a compartment's model at runtime without editing the coupling skeleton. |
+| **Generic module template** | Decouples computation from communication, ensuring that swapping one module won't break the system. |
+| **Message-passing interfaces** | Provides standardized I/O contracts for seamless internal and external data exchange. |
+| **Multi-timestep orchestration** | Each module has its own `delta_t`; the scheduler automatically derives the global hybrid step for transparent cross-timestep communication. |
+| **Fidelity switching workflow** | A standardized procedure to swap a subsystem's model. |
 
 ---
 
-## What's in the box?
+## Built-in Module Library
 
-**Fidelity spectrum** — pick the cheapest tool that answers your question, then upgrade when
-you need to:
+We are building a preliminary **fidelity hierarchy** covering common water system modules:
 
-| Compartment | Low fidelity | Mid | High |
+| Subsystems | Low fidelity | Mid fidelity | High fidelity |
 |---|---|---|---|
-| Groundwater | `RoutingTank` (linear reservoir) | `GroundwaterTank` / `GroundwaterTankExHead` | `GW_MF6` (MODFLOW 6) |
-| River | `RoutingTank` | `RiverMuskingum` | — |
-| Storm sewer | `RoutingTank` | — | `PySWMM_Module` (SWMM 5) |
-| Catchment | `RoutingTank` | `RuralHydro`, `UrbanHydro`, `WWTP` | — |
+| Groundwater | — | `GroundwaterTank` | `GW_MF6` (MODFLOW 6) |
+| Land | — | `Soil`, `HRU` | — |
+| River | — | `RiverMuskingum` | — |
+| Storm sewer | — | `Sewer` | `PySWMM` (SWMM 5) |
+| Catchment | `MLP` | `RuralHydro`, `UrbanHydro`, `WWTP` | — |
 
-Plus `DataStorage` as a passive time-series provider and `OpenSurfaceTank` as a generic
-storage element.
+We are actively expanding the module library. Contributions of your favoured subsystem modules are highly encouraged!
 
 ---
 
 ## Install
 
 ```bash
-git clone https://github.com/<your-org>/mfwsi.git
+# Install via PyPI (recommended)
+pip install mfwsi
+
+# Or install from source for development
+git clone https://github.com/liuly12/mfwsi.git
 cd mfwsi
 pip install -e .
-```
+
+---
+
+## Documentation & Tutorial
+
+- **Full documentation:** https://liuly12.github.io/mfwsi/
+- **Tutorials:** Check out the `examples/tutorials/ folder` for step-by-step Jupyter Notebooks (from building your first module to multi-fidelity catchment coupling).
+
+---
+
+## Status & Contributing
+
+MFWSI is under active development. The core architecture is stable, but user-friendly mechanisms and the module library are continuously growing.
+
+Currently maintained by [Leyang Liu]((https://github.com/liuly12)). Feedback, bug reports, and pull requests are highly welcome! Please open a GitHub issue to start a discussion.
 
 ---
 
@@ -72,24 +88,15 @@ If you use MFWSI in academic work, please cite:
 ```bibtex
 @software{mfwsi,
   title  = {MFWSI: Multi-Fidelity Water System Integration},
-  author = {<Your name>},
-  year   = {2025},
-  url    = {https://github.com/<your-org>/mfwsi}
+  author = {Leyang Liu},
+  year   = {2026},
+  url    = {https://github.com/liuly12/mfwsi}
 }
 ```
-
-*(Placeholder — will update on first tagged release.)*
-
----
-
-## Status
-
-MFWSI is alpha — the core architecture is stable, the module library is growing, and APIs may
-still change. It is currently developed by Leyang Liu on his own, but he dedicates all his
-efforts to making it usable. Feedback and contributions are very welcome.
 
 ---
 
 ## License
 
-MIT © 2025 <Your name>
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Copyright (c) 2025-2026 Leyang Liu.

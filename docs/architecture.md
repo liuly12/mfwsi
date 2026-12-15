@@ -1,112 +1,83 @@
 # Architecture Overview
 
-MFWSI is organised as a **three-stage** framework. Each stage owns exactly one concern,
-so you only ever touch the layer that solves your problem.
+MFWSI is organized as a **three-stage** framework, with each stage solves one type of concerns.
 
 ```text
-┌───────────────────────────────────────────────────────────────┐
-│ 1 · DESIGN A MODULE                                           │
-│    Module / CompositeModule                                   │
-│    ModuleTemplate → ModuleBuilder → CodeGenerator             │
-│    Responsibility: physics, attributes, behaviours            │
-├───────────────────────────────────────────────────────────────┤
-│ 2 · COMMUNICATION                                             │
-│    Bulletin-board publish–acquire                             │
-│    IOManager → IOTemplate → Request ↔ Handler                 │
-│    Responsibility: message passing inside a composite and     │
-│    across modules                                             │
-├───────────────────────────────────────────────────────────────┤
-│ 3 · ORCHESTRATION                                             │
-│    Node → Arc → Scheduler → Model                             │
-│    Responsibility: running order, hybrid timestep,            │
-│    save / restore                                             │
-└───────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────
+│ 1 · MODULE DESIGN                                        
+│    Module / CompositeModule                                   
+│    ModuleTemplate → ModuleBuilder → CodeGenerator             
+│    Responsibility: Physics, attributes, behaviours            
+├──────────────────────────────────────────────────────────────────────────
+│ 2 · COMMUNICATION                                             
+│    Bulletin-board publish–acquire interface                   
+│    IOTemplate → IOManager → request-handler interface         
+│    Responsibility: Message passing inside and across modules  
+├──────────────────────────────────────────────────────────────────────────
+│ 3 · ORCHESTRATION                                             
+│    Node → Arc → Scheduler → Model                             
+│    Responsibility: Running order, hybrid timestep, save data 
+└──────────────────────────────────────────────────────────────────────────
 ```
 
-The three stages are deliberately independent:
+The three stages are deliberately decoupled:
 
-- **Module** knows nothing about communication — it only holds its own internal computational logic.
+- **Module** knows nothing about communication — it only holds its own computational logic.
 - **Communication** knows nothing about scheduling — it only moves messages.
 - **Orchestration** knows nothing about physics — it only calls `run_one_timestep`.
 
-This separation is what makes module switching flexible and plug-and-play.
+This strict separation is the foundation that makes module switching flexible and plug-and-play.
 
-## The five core objects
+## The Five Core Objects
 
-### Module
+### 1. Module
 
-The physics unit. A module is a plain Python class that owns the state, attributes and
-behaviours of one process. It exposes a single deterministic entry point,
-`run_one_timestep()`, and never reaches outside itself to fetch data.
+A `Module` is a Python class that owns the attributes and behaviours. It exposes input/output attributes as deterministic entry points for communicating with the others.
+A `CompositeModule` is a `Module` that contains other modules and composes them into a coherent subsystem.
 
-A `CompositeModule` is a `Module` that contains other modules and composes them into a
-coherent subsystem.
+> See [Modules & Composites](module.md) for details.
 
-> See [module.md](module.md) for details.
+### 2. IOManager
 
-### IOManager
+It enquires the data it needs to update its input attributes and delivers the output data a module produces.
 
-The communication hub of a node. It publishes the data a module produces and acquires the
-data it consumes through a *bulletin-board* pattern, so producers and consumers never refer
-to each other directly. It is driven by `IOTemplate` definitions and resolved at runtime
-through `Request ↔ Handler` matching.
+> See [Communication](communication.md) for details.
 
-> See [communication.md](communication.md) for details.
+### 3. Node
 
-### Node
+A `Node` binds one instantiated `Module` to one `IOManager` and acts as the basic computational unit in the integrated model. 
 
-A `Node` binds one `Module` to one `IOManager` and is therefore a vertex of the model graph.
-A node holds:
+> See [Orchestration/Assemble a Node](orchestration/assembler.md) for details.
 
-- a single module instance,
-- its own `IOManager` (the live IO binding),
-- its save configuration (which attributes to record, and when),
-- a `delta_t` — the coupling timestep for that node.
+### 4. Arc
 
-`Node.run_one_timestep()` is the method the scheduler calls.
+An `Arc` is a directed edge between two nodes. It carries the coupling relationship (i.e., which node is sender and which node is receiver) and is the unit the scheduler uses to reason about data dependencies.
 
-### Arc
+> See [Communication](communication/external_communication/manager.md) for details.
 
-An `Arc` is a directed edge between two nodes. It carries the coupling relationship —
-which node's outputs feed which node's inputs — and is the unit the scheduler uses to reason
-about data dependencies.
+### 5. Model
 
-### Model
+The `Model` is the complete and executable coupled system: the set of nodes and arcs, plus a scheduler that derives a valid `running_order`. It is the top-level object you build, configure, and run.
 
-The `Model` is the complete, executable graph: the set of nodes and arcs, plus a `Scheduler`
-that derives a valid `running_order`. It is the top-level object you build, configure and run.
+> See [Model & Orchestration](orchestration/model.md) for details.
 
-## How the stages align
+## How the Stages Align
 
-A single simulation step traverses all three stages in a fixed order. The scheduler picks the
-next node, the IOManager loads its inputs, the module advances its physics, and the IOManager
-publishes its outputs downstream.
+A single simulation step traverses all three stages in a fixed order. The scheduler picks the next node, the `IOManager` loads its inputs, the module advances its physics, and the `IOManager` publishes its outputs downstream.
 
 ```text
-for node in model.running_order:                 # ORCHESTRATION
-    # the Scheduler decides "who runs next"
+for node in model.running_order:                 # [3] ORCHESTRATION
+    # The Scheduler decides "who runs next"
     │
     ▼
 node.run_one_timestep()
     │
-    ├─► io_manager.prepare_step()                # COMMUNICATION
-    │       pull incoming data, set self.inputs
+    ├─► io_manager.prepare_step()                # [2] COMMUNICATION
+    │       Pull incoming data, set module inputs
     │
-    ├─► module.run_behaviours()                  # MODULE
-    │       advance the physics for one step
+    ├─► module.run_behaviours()                  # [1] MODULE
+    │       Advance the physics for one step
     │
-    └─► io_manager.finalize_step()               # COMMUNICATION
-            push outgoing data, notify downstream
+    └─► io_manager.finalize_step()               # [2] COMMUNICATION
+            Push outgoing data, notify downstream
 ```
-
-The same loop repeats every coupling timestep, allowing nodes with different `delta_t` values
-to coexist within one run — this is the basis of MFWSI's hybrid-timestep support.
-
-## See also
-
-- [Getting Started](getting_started.md)
-- [Modules](module.md)
-- [Communication](communication.md)
-- [Multi-Timestep Coupling](multi_timestep.md)
-- [Fidelity Switching](fidelity_switching.md)
-- [FAQ](faq.md)
