@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mfwsi"
-version = "0.1.2"
+version = "0.2.0"
 description = "Multi-Fidelity Water System Integration framework"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mfwsi*", "modulelib*"]
+include = ["mfwsi*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

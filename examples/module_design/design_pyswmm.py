@@ -344,7 +344,7 @@ def _start_subprocess(self, patched_path):
     self._cmd_queue = mp.Queue()
     self._res_queue = mp.Queue()
     
-    from modulelib.urban_catchment.pyswmm.module import _swmm_subprocess_entry
+    from mfwsi.modulelib.urban_catchment.pyswmm.module import _swmm_subprocess_entry
 
     self._process = mp.Process(
         target=_swmm_subprocess_entry,

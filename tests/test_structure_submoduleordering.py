@@ -31,24 +31,58 @@ def test_build_variable_graph_no_dependencies():
     assert graph == {"mod_A": set(), "mod_B": set()}
 
 
+def test_build_variable_graph_missing_init_config():
+    """Test that missing init_config key defaults to empty dict and is handled gracefully."""
+    configs = {
+        "mod_A": {},  # no init_config key → defaults to {} via .get()
+    }
+    graph = build_variable_graph(configs)
+    assert graph == {"mod_A": set()}
+
+
+def test_build_variable_graph_none_init_config_raises():
+    """Test that explicit None init_config raises AttributeError (current contract)."""
+    configs = {
+        "mod_B": {"init_config": None}
+    }
+    with pytest.raises(AttributeError, match="'NoneType' object has no attribute 'values'"):
+        build_variable_graph(configs)
+
+
 def test_build_variable_graph_with_dependencies():
     """Test extracting dependencies from DeferredExpr."""
     configs = {
         "mod_A": {
             "init_config": {
                 "val1": DeferredExpr("{mod_B.x} + {mod_C.y}", variables={"mod_B.x", "mod_C.y"}),
-                "val2": DeferredExpr("{self.z} * 2", variables={"self.z"}),
-                "val3": "constant_value"
+                "val2": DeferredExpr("{self.mod_D.attr} * 2", variables={"self.mod_D.attr"}),
+                "val3": "constant_value",
+                "val4": DeferredExpr("literal", variables=set())  # empty variables
             }
         },
-        "mod_B": {"init_config": {}}
+        "mod_B": {"init_config": {}},
+        "mod_D": {"init_config": {}}
     }
     graph = build_variable_graph(configs)
     
-    # mod_A depends on mod_B and mod_C (self.z is ignored)
-    assert graph["mod_A"] == {"mod_B", "mod_C"}
-    # mod_B has no dependencies
+    # mod_A depends on mod_B (external ref), mod_C (not in all_configs but still added),
+    # and mod_D (via self.mod_D.attr with len>=3 and mod_D in all_configs)
+    assert graph["mod_A"] == {"mod_B", "mod_C", "mod_D"}
     assert graph["mod_B"] == set()
+    assert graph["mod_D"] == set()
+
+
+def test_build_variable_graph_self_ref_short_path_ignored():
+    """Test that self.x (only two parts) is ignored as dependency."""
+    configs = {
+        "mod_A": {
+            "init_config": {
+                "val": DeferredExpr("{self.x}", variables={"self.x"})
+            }
+        }
+    }
+    graph = build_variable_graph(configs)
+    assert graph["mod_A"] == set()
 
 
 # =========================================================================
@@ -67,7 +101,6 @@ def test_sort_submodules_no_deps():
         "A": set(),
         "B": set()
     }
-    # The implementation uses sorted(ready), so it should be A, B, C
     assert sort_submodules(graph) == ["A", "B", "C"]
 
 
@@ -78,14 +111,11 @@ def test_sort_submodules_linear():
         "B": {"C"},
         "C": set()
     }
-    # C must be first, then B, then A
     assert sort_submodules(graph) == ["C", "B", "A"]
 
 
 def test_sort_submodules_complex():
     """Test sorting a complex branching dependency graph."""
-    # A depends on B and C
-    # B depends on D
     graph = {
         "A": {"B", "C"},
         "B": {"D"},
@@ -93,18 +123,26 @@ def test_sort_submodules_complex():
         "D": set()
     }
     order = sort_submodules(graph)
-    
-    # C and D have no deps, so they are resolved first (C, D alphabetically).
-    # Then B can be resolved (since D is resolved).
-    # Finally A can be resolved.
     assert order == ["C", "D", "B", "A"]
 
 
 def test_sort_submodules_with_external_deps():
     """Test that dependencies outside the graph are safely ignored."""
-    # A depends on B, but B is not in the graph (assumed already resolved)
     graph = {"A": {"B"}}
     assert sort_submodules(graph) == ["A"]
+
+
+def test_sort_submodules_mixed_internal_external_deps():
+    """Test graph with both internal and external dependencies."""
+    # A depends on B (internal) and X (external)
+    # B depends on Y (external)
+    graph = {
+        "A": {"B", "X"},
+        "B": {"Y"}
+    }
+    order = sort_submodules(graph)
+    # B has no internal deps (Y is external), so resolved first; then A
+    assert order == ["B", "A"]
 
 
 def test_sort_submodules_cycle():
@@ -132,10 +170,12 @@ def test_find_cycle_direct():
     remaining = set(graph.keys())
     cycle_path = find_cycle(graph, remaining)
     
-    # Depending on the iteration order, it could start at A, B, or C
-    assert "A → B → C → A" in cycle_path or \
-           "B → C → A → B" in cycle_path or \
-           "C → A → B → C" in cycle_path
+    # Validate it's a valid cycle string containing all nodes and returning to start
+    assert "→" in cycle_path
+    parts = cycle_path.split(" → ")
+    assert len(parts) >= 2
+    assert parts[0] == parts[-1]  # must be a cycle
+    assert set(parts[:-1]) == {"A", "B", "C"}
 
 
 def test_find_cycle_self_loop():
@@ -143,3 +183,13 @@ def test_find_cycle_self_loop():
     graph = {"A": {"A"}}
     cycle_path = find_cycle(graph, {"A"})
     assert cycle_path == "A → A"
+
+
+def test_find_cycle_returns_fallback_when_no_cycle():
+    """Test that find_cycle returns fallback string when no cycle exists in remaining."""
+    graph = {
+        "A": {"B"},
+        "B": set()
+    }
+    result = find_cycle(graph, {"A", "B"})
+    assert result == "Unknown cycle"

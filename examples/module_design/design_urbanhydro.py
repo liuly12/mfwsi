@@ -113,13 +113,13 @@ urban_template.set_behaviour_running_order([
     'urban_update_outputs',
 ])
 urban_template.dep_manager.register(
-    'ImperviousHRU', 'modulelib.urban_catchment.impervioushru.module', 'ImperviousHRU'
+    'ImperviousHRU', 'mfwsi.modulelib.urban_catchment.impervioushru.module', 'ImperviousHRU'
 )
 urban_template.dep_manager.register(
-    'Households', 'modulelib.urban_catchment.households.module', 'Households'
+    'Households', 'mfwsi.modulelib.urban_catchment.households.module', 'Households'
 )
 urban_template.dep_manager.register(
-    'SewerSystem', 'modulelib.urban_catchment.sewersystem.module', 'SewerSystem'
+    'SewerSystem', 'mfwsi.modulelib.urban_catchment.sewersystem.module', 'SewerSystem'
 )
 urban_template.dep_manager.register('constants', 'mfwsi.utils.constants')
 UrbanHydro = ModuleBuilder.build(urban_template)

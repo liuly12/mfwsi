@@ -15,20 +15,26 @@ from mfwsi.structure.module import Module
 
 class MockModule(Module):
     """A mock module for testing communication registry."""
+
     def __init__(self, name, inputs=None):
         super().__init__(name=name)
+        # Defensive initialization in case base class does not create _attr_types
+        if not hasattr(self, '_attr_types'):
+            self._attr_types = {}
         self._attr_types['inputs'] = inputs or []
-        
-        # FIX: Actually create the input attributes on the instance so hasattr() works
+
+        # Create input attributes on the instance so hasattr() works
         for input_name in self._attr_types['inputs']:
             setattr(self, input_name, None)
-            
+
         self.publish = MagicMock()
         self.acquire = MagicMock()
         self.test_attr = 100.0
 
+
 class MockCompositeModule(MockModule):
     """A mock composite module containing a sub-module index."""
+
     def __init__(self, name="TestComposite"):
         super().__init__(name=name)
         self._module_index = {}
@@ -47,6 +53,7 @@ def registry():
     comp = MockCompositeModule()
     return BulletinBoardRegistry(bulletinboard=bb, composite_module=comp)
 
+
 # =========================================================================
 # Tests for Registration
 # =========================================================================
@@ -54,24 +61,21 @@ def registry():
 def test_register_acquire_success(registry):
     """Test successful registration of acquire keys."""
     acquire_keys = {("SourceMod", "outflow"): "inflow"}
-    
-    # Register for sub-module
+
     registry.register_acquire("SubModule", acquire_keys)
-    
-    # Assertions
+
     assert "SubModule" in registry.acquire_requests
     assert registry.acquire_requests["SubModule"] == acquire_keys
-    
-    # It should automatically register the corresponding publish request
+
+    # Corresponding publish request should be auto-registered
     assert "SourceMod" in registry.publish_requests
     assert "outflow" in registry.publish_requests["SourceMod"]
 
 
 def test_register_acquire_invalid_input(registry):
     """Test that registering an acquire key for a non-input attribute raises ValueError."""
-    # "test_attr" is not in SubModule's inputs list
     acquire_keys = {("SourceMod", "outflow"): "test_attr"}
-    
+
     with pytest.raises(ValueError, match="is not declared as an input"):
         registry.register_acquire("SubModule", acquire_keys)
 
@@ -79,7 +83,7 @@ def test_register_acquire_invalid_input(registry):
 def test_register_acquire_missing_attribute(registry):
     """Test that registering an acquire key for a missing attribute raises KeyError."""
     acquire_keys = {("SourceMod", "outflow"): "non_existent_attr"}
-    
+
     with pytest.raises(KeyError, match="has no attribute"):
         registry.register_acquire("SubModule", acquire_keys)
 
@@ -87,8 +91,8 @@ def test_register_acquire_missing_attribute(registry):
 def test_register_publish_success(registry):
     """Test registering publish attributes manually."""
     registry.register_publish("ModA", ["var1", "var2"])
-    registry.register_publish("ModA", ["var2", "var3"]) # Add duplicate and new
-    
+    registry.register_publish("ModA", ["var2", "var3"])
+
     assert registry.publish_requests["ModA"] == ["var1", "var2", "var3"]
 
 
@@ -119,10 +123,16 @@ def test_resolve_module_not_found(registry):
 # Tests for Execution & Validation
 # =========================================================================
 
-def test_validate_and_populate(registry):
+def test_validate_and_populate(registry, capfd):
+    """Test pre-population publishes existing attrs and warns about missing ones."""
     registry.publish_requests = {"SubModule": ["test_attr", "missing_attr"]}
 
     registry.validate_and_populate()
+
+    # Verify warning is printed for the missing attribute
+    captured = capfd.readouterr()
+    assert "missing_attr" in captured.out
+    assert "must be published explicitly" in captured.out
 
     bb = registry._bulletinboard
     registry._composite_module.sub_mod.publish.assert_any_call(
@@ -134,6 +144,7 @@ def test_validate_and_populate(registry):
 
 
 def test_execute_acquire(registry):
+    """Test that execute_acquire pulls registered inputs from the parent board."""
     registry.acquire_requests = {
         "SubModule": {("SourceMod", "outflow"): "inflow"}
     }
@@ -148,6 +159,7 @@ def test_execute_acquire(registry):
 
 
 def test_execute_publish(registry):
+    """Test that execute_publish pushes registered outputs to the parent board."""
     registry.publish_requests = {"SubModule": ["test_attr"]}
 
     registry.execute_publish("SubModule")

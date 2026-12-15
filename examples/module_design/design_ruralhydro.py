@@ -116,7 +116,7 @@ rural_template.add_behaviours(
     [rural_prepare_climate, rural_aggregate, rural_update_outputs],
 )
 rural_template.dep_manager.register(
-    'RoutingTank', 'modulelib.tank.routingtank.module', 'RoutingTank'
+    'RoutingTank', 'mfwsi.modulelib.tank.routingtank.module', 'RoutingTank'
 )
 rural_template.dep_manager.register('constants', 'mfwsi.utils.constants')
 RuralHydro = ModuleBuilder.build(rural_template)

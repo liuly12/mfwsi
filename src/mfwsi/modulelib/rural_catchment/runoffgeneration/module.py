@@ -6,7 +6,7 @@ from mfwsi.utils.config_tools import deep_merge_configs
 from mfwsi.utils.deferred_expression import DeferredExpr
 import mfwsi.utils.constants as constants
 from mfwsi.structure.composite_module import CompositeModule as CompositeModule
-from modulelib.tank.routingtank.module import RoutingTank as RoutingTank
+from mfwsi.modulelib.tank.routingtank.module import RoutingTank as RoutingTank
 
 class RunoffGeneration(CompositeModule):
     """Auto-generated module: RunoffGeneration"""

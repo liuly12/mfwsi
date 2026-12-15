@@ -5,7 +5,7 @@ from __future__ import annotations
 from mfwsi.utils.config_tools import deep_merge_configs
 from mfwsi.utils.deferred_expression import DeferredExpr
 import mfwsi.utils.constants as constants
-from modulelib.groundwater.groundwatertank.module import GroundwaterTank as GroundwaterTank
+from mfwsi.modulelib.groundwater.groundwatertank.module import GroundwaterTank as GroundwaterTank
 
 class GroundwaterTankExHead(GroundwaterTank):
     """Auto-generated module: GroundwaterTankExHead"""

@@ -48,12 +48,12 @@ def test_register_dependency():
     """Test that a dependency can be registered correctly."""
     manager = DependencyManager()
     manager.register(
-        alias="test_alias", 
-        module_path="fake_module", 
-        module_class="DummyClass", 
+        alias="test_alias",
+        module_path="fake_module",
+        module_class="DummyClass",
         init_params={"param": 42}
     )
-    
+
     assert "test_alias" in manager.registry
     assert manager.registry["test_alias"]["module_path"] == "fake_module"
     assert manager.registry["test_alias"]["module_class"] == "DummyClass"
@@ -65,7 +65,7 @@ def test_remove_dependency():
     manager = DependencyManager()
     manager.register("test_alias", "fake_module")
     manager.remove("test_alias")
-    
+
     assert "test_alias" not in manager.registry
 
 
@@ -84,9 +84,9 @@ def test_load_module_only(mock_import):
     """Test loading a module itself without a specific class."""
     manager = DependencyManager()
     manager.register(alias="my_module", module_path="fake_module")
-    
+
     loaded = manager._load_dependencies()
-    
+
     assert "my_module" in loaded
     assert loaded["my_module"].module_variable == "I am a module variable"
 
@@ -95,23 +95,55 @@ def test_load_class_with_params(mock_import):
     """Test loading a class and instantiating it with parameters."""
     manager = DependencyManager()
     manager.register(
-        alias="my_class", 
-        module_path="fake_module", 
-        module_class="DummyClass", 
+        alias="my_class",
+        module_path="fake_module",
+        module_class="DummyClass",
         init_params={"param": 100}
     )
-    
+
     loaded = manager._load_dependencies()
-    
+
     assert isinstance(loaded["my_class"], DummyClass)
     assert loaded["my_class"].get_value() == 100
+
+
+def test_load_class_without_init_params_returns_class_itself(mock_import):
+    """
+    When module_class is specified but init_params is empty/None,
+    the class object itself should be returned (not instantiated).
+    This validates the 'callable(target) and init_params' guard.
+    """
+    manager = DependencyManager()
+    manager.register(
+        alias="raw_class",
+        module_path="fake_module",
+        module_class="DummyClass",
+        init_params=None
+    )
+
+    loaded = manager._load_dependencies()
+
+    # Should be the class itself, NOT an instance
+    assert loaded["raw_class"] is DummyClass
+    assert not isinstance(loaded["raw_class"], DummyClass)
+
+
+def test_load_skips_empty_module_path():
+    """Dependencies with empty module_path should be silently skipped."""
+    manager = DependencyManager()
+    manager.register(alias="empty_dep", module_path="", module_class="SomeClass")
+
+    loaded = manager._load_dependencies()
+
+    assert "empty_dep" not in loaded
+    assert len(loaded) == 0
 
 
 def test_load_missing_module():
     """Test that loading a non-existent module raises ImportError."""
     manager = DependencyManager()
     manager.register(alias="bad_module", module_path="missing_module_path")
-    
+
     with pytest.raises(ImportError, match="Failed to load dependency 'bad_module'"):
         manager._load_dependencies()
 
@@ -120,7 +152,7 @@ def test_load_missing_class(mock_import):
     """Test that loading a non-existent class from an existing module raises ImportError."""
     manager = DependencyManager()
     manager.register(alias="bad_class", module_path="fake_module", module_class="MissingClass")
-    
+
     with pytest.raises(ImportError, match="Class 'MissingClass' not found"):
         manager._load_dependencies()
 
@@ -134,14 +166,12 @@ def test_inject_to_function(mock_import):
     manager = DependencyManager()
     manager.register(alias="injected_mod", module_path="fake_module")
 
-    # Define a function that uses the injected variable (which isn't defined locally)
     def target_function():
         return injected_mod.module_variable
 
-    # Execute and verify
     injected_func = manager.inject_to(target_function)
     result = injected_func()
-    
+
     assert result == "I am a module variable"
 
 
@@ -149,9 +179,9 @@ def test_inject_to_function_with_class_instance(mock_import):
     """Test injecting a class instance and using its methods."""
     manager = DependencyManager()
     manager.register(
-        alias="injected_obj", 
-        module_path="fake_module", 
-        module_class="DummyClass", 
+        alias="injected_obj",
+        module_path="fake_module",
+        module_class="DummyClass",
         init_params={"param": 999}
     )
 
@@ -160,7 +190,7 @@ def test_inject_to_function_with_class_instance(mock_import):
 
     injected_func = manager.inject_to(target_function)
     result = injected_func()
-    
+
     assert result == 999
 
 
@@ -172,11 +202,54 @@ def test_injection_overrides_global(mock_import):
     def target_function():
         return my_var.module_variable
 
-    # Set a conflicting global variable in the function's context
-    target_function.__globals__["my_var"] = "original_value"
+    # Create an isolated globals dict to avoid polluting the test module's namespace
+    isolated_globals = {**target_function.__globals__, "my_var": "original_value"}
+    isolated_func = types.FunctionType(
+        code=target_function.__code__,
+        globals=isolated_globals,
+        name=target_function.__name__,
+        argdefs=target_function.__defaults__,
+        closure=target_function.__closure__
+    )
+
+    injected_func = manager.inject_to(isolated_func)
+    result = injected_func()
+
+    # The injected module should take precedence over the original string
+    assert result == "I am a module variable"
+
+
+def test_inject_to_preserves_function_metadata(mock_import):
+    """functools.wraps should preserve __name__, __doc__, etc."""
+    manager = DependencyManager()
+    manager.register(alias="dep", module_path="fake_module")
+
+    def original_func():
+        """Original docstring."""
+        return dep.module_variable
+
+    injected_func = manager.inject_to(original_func)
+
+    assert injected_func.__name__ == "original_func"
+    assert injected_func.__doc__ == "Original docstring."
+    assert injected_func.__wrapped__ is original_func
+
+
+def test_inject_multiple_dependencies(mock_import):
+    """Multiple dependencies can be injected and used simultaneously."""
+    manager = DependencyManager()
+    manager.register(alias="mod", module_path="fake_module")
+    manager.register(
+        alias="obj",
+        module_path="fake_module",
+        module_class="DummyClass",
+        init_params={"param": "multi_test"}
+    )
+
+    def target_function():
+        return mod.module_variable + "_" + obj.get_value()
 
     injected_func = manager.inject_to(target_function)
     result = injected_func()
-    
-    # The injected module should take precedence over the original string
-    assert result == "I am a module variable"
+
+    assert result == "I am a module variable_multi_test"

@@ -1,15 +1,12 @@
 # FAQ
 
-Organised by the stage of the MFWSI workflow where the issue typically surfaces.
+Getting started with a new framework takes time—especially for an integrated tool like MFWSI, which spans water and environmental modelling domains. To help you troubleshoot as you go, the FAQs below are organized by the workflow stage where issues typically arise.
+
+If you encounter a bug or have suggestions, please open a [GitHub issue](https://github.com/liuly12/mfwsi/issues) or contact the developer directly. We are continuously working to make MFWSI easier and more convenient to use.
 
 ---
 
 ## 1 · Installation & Environment
-
-**Q: `pip install -e .` fails with `ModuleNotFoundError: No module named 'modulelib'`.**
-
-You need to run it from the repo root (the directory containing `setup.py`).
-`modulelib` lives under `src/`, and the editable install expects the repo layout.
 
 **Q: `ImportError: libmf6.so: cannot open shared object file`.**
 
@@ -20,7 +17,7 @@ and put it somewhere on your `PATH`, or point to it explicitly via
 
 **Q: `ModuleNotFoundError: No module named 'pyswmm'`.**
 
-Same: `pip install pyswmm`. It's only needed if you use `PySWMM_Module`.
+Same: `pip install pyswmm`. It's only needed if you use `PySWMM` module in the modulelib.
 
 ---
 
@@ -29,16 +26,8 @@ Same: `pip install pyswmm`. It's only needed if you use `PySWMM_Module`.
 **Q: `ModuleNotFoundError: No module named 'modulelib.<category>.<name>'`.**
 
 The module hasn't been built yet. Run the design script under
-`examples/module_design/design_<name>.py`. It produces
+`examples/module_design/design_<name>.py`. If you are developing a new module, try to use these scripts as templates. It will produce
 `src/modulelib/<category>/<name>/module.py`.
-
-**Q: `TypeError: _default_preprocessor() missing 1 required positional argument: 'attr_records'`.**
-
-An unbound default preprocessor was restored from io_lib.yaml and set as an
-instance attribute. This is a serialization/rebinding issue — see
-`TemplateBase._resolve_loaded_value` and `_rebindable_attrs`. If you see this,
-check whether your `TemplateBase` / `RequestTemplate` subclasses declare
-`_rebindable_attrs = ('preprocessor', 'postprocessor')`.
 
 **Q: My `initialisation_behaviours` don't run.**
 
@@ -54,76 +43,48 @@ behaviour calls them. If you're seeing execution, check your
 
 **Q: I need to add a parameter without rebuilding the module.**
 
-You can't — parameters are part of the class's `__init__` signature. For
-case-specific values that aren't true parameters, use `state_vars` and set them
-post-construction.
+You cannot modify an existing module directly within MFWSI. Instead, create a derived module by setting `base_class` to the original class name:
+
+```python
+template = ModuleTemplate(
+    class_name='<NewClassName>',
+    base_class='<ExistingClassName>',
+    category='...',
+)
+```
+
+The new module inherits all attributes and behaviours from the base class—you only need to define the additions or overrides. See [`design_gwtank.py`](https://github.com/liuly12/mfwsi/blob/main/examples/module_design/design_gwtank.py) for an example, where `GroundwaterTankExHead` is built on `GroundwaterTank`.
 
 **Q: A MODFLOW 6 run crashes with `mfsim.nam` not found.**
 
 `workspace:` must be an **absolute** path to a real MODFLOW 6 workspace — a
 directory containing `mfsim.nam`, `gwf1.dis`, `gwf1.ic`, `gwf1.npf`, `gwf1.sto`,
-and the boundary package files. See Tutorial 04 for a working example.
+and the boundary package files. See [Tutorial 04a](https://github.com/liuly12/mfwsi/tree/main/examples/tutorials/tutorial_04) for a working example.
 
-**Q: PySWMM subprocess dies silently (`Empty` on `res_queue.get`).**
+**Q: PySWMM subprocess dies silently.**
 
-Several possible causes:
-
-- `import pyswmm` in `module.py`'s top level fails in the child's environment.
-  Fix: remove `pyswmm` from `dep_manager.register` so it's not imported at
-  module top level; import it only inside the subprocess entry function.
-- `mp.spawn` reload of `__main__` fails in Jupyter / Spyder. Fix: run the
-  driving script from a `.py` file, not a notebook.
-- The INP file references a missing DLL (e.g. `swmm5.dll`). Fix: `pyswmm`
-  usually bundles it; check `pyswmm.__file__`'s parent directory.
-
-Add diagnostics: in `_start_subprocess`, print `self._process.pid`,
-`self._process.exitcode` after `self._process.start()` and `time.sleep(2)`. If
-`exitcode` is non-`None` before the 60 s timeout, the child crashed with the
-given code.
+Several possible causes exist, but one common cause is **missing the `if __name__ == '__main__':` guard in your parent script**. On Windows (and with `spawn`-based multiprocessing), child processes re-import the parent script; without this guard, the subprocess may recursively re-run your model setup and crash silently. Move all model setup and execution code inside `if __name__ == '__main__':` and retry. See [Tutorial 04b](https://github.com/liuly12/mfwsi/tree/main/examples/tutorials/tutorial_04) for a working example.
 
 ---
 
-## 3 · I/O & Communication
+## 3 · I/O Communication
 
 **Q: `no valid handler found for attribute 'X' from 'Y'`.**
 
 An arc connects two nodes, but the receiving node's `_handler_lib` doesn't have a
-`(Y, handler_name)` entry for attribute `X`. Either:
-
-- the shipped `io_lib.yaml` doesn't cover this combination (add via `extend_lib`), or
-- the arc's `exclude_requests_self_attr` is excluding it unintentionally.
-
-Inspect with:
-
-```python
-print(receiver.io_manager._handler_lib.get('X', {}))
-```
+`(Y, handler_name)` entry for attribute `X`. Check whether the shipped `io_lib.yaml` covers this combination (add via `extend_lib`).
 
 **Q: A node has outputs but the receiver sees nothing.**
 
-Two things to check, in order:
+Check the following:
 
-1. **Request/handler match.** Does the receiver's `_handler_lib` have a
-   `(sender_type, handler_name)` entry for the `target_attr`?
-2. **`exclude_requests_self_attr`.** Is the sender's `self_attr` being excluded
-   on this arc?
-
-```python
-# inspect sender's outgoing requests
-for req_type, by_attr in sender.io_manager._request_lib.items():
-    for attr, by_key in by_attr.items():
-        print(req_type, attr, list(by_key.keys()))
-
-# inspect receiver's handlers
-for attr, by_key in receiver.io_manager._handler_lib.items():
-    print(attr, list(by_key.keys()))
-```
-
-The `(sender_type, name)` pairs must have a common key.
+1. **Request/handler match.** Does the receiver's `_handler_lib` contain a `(sender_type, handler_name)` entry for the `target_attr`?
+2. **Arc `exclude_requests_self_attr`.** Is the sender's `self_attr` being excluded on this arc?
+3. **Handler compatibility.** Do the handler's `from_module_type` and `accepted_info_type` match the sender's request?
 
 **Q: How do I see what a `DynamicFunction` is doing?**
 
-Print it during a handler:
+Print it during a handler to verify:
 
 ```python
 dynamic_function = DynamicFunction("""
@@ -132,86 +93,41 @@ dynamic_function = DynamicFunction("""
 """)
 ```
 
-`print` inside a `DynamicFunction` goes to stdout, visible during simulation.
-
 ---
 
-## 4 · Model Assembly & Orchestration
+## 4 · Model Running & Inspecting Results
 
-**Q: I changed `delta_t` on one node and now the simulation is 100× slower.**
+**Q: `results_*.parquet/json` does not show after `model.run()`.**
 
-The scheduler uses the GCD of all `delta_t`s. If one node has `delta_t = 60` and
-the rest have `86400`, `hybrid_time_step = 60`, and the simulation advances 1440
-steps per day instead of one. **Set every `delta_t` to the same value** at the
-coupling layer.
-
-**Q: `ValueError: Unrecognized string time format: 2025-06-01T00:00:00`.**
-
-The framework's `parse_datetime` may not support ISO 8601 with the `T` separator
-on your version. Use `YYYY-MM-DD HH:MM:SS` (space, not `T`) in YAML. To fix
-permanently, add `datetime.fromisoformat` early in `parse_datetime`.
-
----
-
-## 5 · Running & Inspecting Results
-
-**Q: `results_*.parquet` is empty after `model.run()`.**
-
-Check three things:
+Check:
 
 1. `_save_config` is present on at least one node.
-2. The attributes listed in `_save_config` are scalars. Lists, dicts, and
-   ndarrays can't be written to a parquet cell — they either get silently
-   skipped or routed to the JSON file.
-3. `_results` on the node is non-empty after the run:
-
-```python
-print({n: {k: len(v) for k, v in node._results.items()}
-       for n, node in model.nodes.items()})
-```
-
-If `_results` is empty, `add_save_target` was never called (check `_save_config`
-propagated from YAML to node), or the time window in `_save_config` doesn't
-overlap the simulation.
+2. `config.yaml`'s `output_dir` defines the folder of results to be saved.
 
 ---
 
-## 6 · Contributing
+## 5 · Contributing
 
-**Q: How do I add a new module to the library?**
+**Q: How can I contribute a new module to the MFWSI module library?**
+
+We would love to see more modules in MFWSI! If you have a module you would like to share, a good starting point is:
 
 1. Write a design script under `examples/module_design/design_<name>.py`.
-2. Use `ModuleTemplate` + `ModuleBuilder.build(template, is_temp=False)`.
-3. Add an `io_lib.yaml` next to the generated `module.py` describing its
-   external contracts.
-4. Add a test under `tests/` that instantiates and runs one step.
-5. Add a tutorial if it illustrates a new concept.
+2. Add an `io_lib.yaml` next to the generated `module.py` to describe its external contracts.
+3. Include a brief test in the design script that instantiates the module and runs one step.
+4. If the module introduces a new concept, adding a short tutorial would be very helpful.
+5. Open a GitHub issue or reach out to the developer to discuss including it in the official library.
 
-**Q: How do I fix a bug in the framework?**
+**Q: How do I report or fix a bug in the framework?**
 
-Open an issue first describing the bug, then submit a PR. The project uses
-the convention "one PR = one concept" — bugfixes and features in separate PRs.
+If something isn't working as expected, please feel free to open an issue describing the problem. If you would also like to submit a fix, a Pull Request is always welcome. As a small convention, we try to keep "one PR = one concept"—separating bug fixes and new features into different PRs makes reviewing much easier.
 
 **Q: I have an idea for a new feature.**
 
-Open a GitHub issue with the `enhancement` label. Describe:
+We are always happy to hear new ideas! Please feel free to open a GitHub issue with the `enhancement` label. To help us understand it better, it would be great if you could describe:
 
-- The use case (what problem does it solve?)
-- The proposed API (how would users call it?)
-- Whether it breaks the four-layer architecture (see `docs/architecture.md`)
+- The use case (what problem would it help solve?)
+- A rough idea of the API (how might users call it?)
+- How it fits with the [architecture](architecture.md)?
 
-Discuss before implementing — architecture changes need sign-off from maintainers.
-
-**Q: How do I report a documentation bug?**
-
-Same: open an issue with the `documentation` label. Be specific — paste the
-offending paragraph and say what's wrong.
-
----
-
-## See also
-
-- `docs/getting_started.md`
-- `docs/architecture.md`
-- `docs/communication.md` — for I/O debugging tips
-
+MFWSI is still growing, and any thoughts or discussions that help make integrated modelling easier and more practical are warmly welcome.

@@ -149,7 +149,7 @@ exhead_template = ModuleTemplate(
     category='groundwater'
 )
 exhead_template.dep_manager.register(
-    'GroundwaterTank', 'modulelib.groundwater.groundwatertank.module', 'GroundwaterTank'
+    'GroundwaterTank', 'mfwsi.modulelib.groundwater.groundwatertank.module', 'GroundwaterTank'
 )
 
 def update_head(self):
