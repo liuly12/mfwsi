@@ -63,7 +63,7 @@ pip install mfwsi
 git clone https://github.com/liuly12/mfwsi.git
 cd mfwsi
 pip install -e .
-
+```
 ---
 
 ## Documentation & Tutorial
